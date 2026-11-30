@@ -91,7 +91,7 @@ export abstract class BaseWebsocketClient<
       autoReconnect: options.autoReconnect !== false,
       connectionTimeout: finiteTimeout(
         options.connectionTimeout,
-        1_000,
+        10_000,
         'connectionTimeout',
       ),
       maxReconnectTimeout: finiteTimeout(
