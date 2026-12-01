@@ -1,6 +1,9 @@
 import axios, {
+  AxiosError,
+  AxiosHeaders,
   type AxiosInstance,
   type AxiosRequestConfig,
+  type AxiosResponse,
   isAxiosError,
 } from 'axios';
 
@@ -19,6 +22,7 @@ import type {
   UserRoleResponse,
 } from '../types/response/info.types.js';
 import type {
+  CustomFetch,
   JsonObject,
   RestClientNetworkOptions,
   RestClientOptions,
@@ -89,6 +93,10 @@ export abstract class BaseRestClient {
 
   protected readonly axios: AxiosInstance;
 
+  private readonly customFetch: CustomFetch | undefined;
+
+  private readonly fetchTimeout: number;
+
   private builderApprovalPromise: Promise<void> | undefined;
 
   private builderApprovalState: BuilderApprovalState = 'unchecked';
@@ -112,10 +120,12 @@ export abstract class BaseRestClient {
       timeout: networkOptions.timeout ?? DEFAULT_REQUEST_TIMEOUT_MS,
     };
 
-    if (options.keepAlive !== false) {
+    if (!options.customFetch && options.keepAlive !== false) {
       configureHttpsKeepAlive(requestConfig, options.keepAliveMsecs);
     }
 
+    this.customFetch = options.customFetch;
+    this.fetchTimeout = requestConfig.timeout!;
     this.axios = axios.create(requestConfig);
     this.assetResolver = new AssetResolver(
       (request) => this.submitRawInfoRequest(request),
@@ -224,8 +234,25 @@ export abstract class BaseRestClient {
   }
 
   protected async post<T>(path: string, body: unknown): Promise<T> {
+    // Keep caller/network/abort errors outside the Axios error conversion below,
+    // including errors from a custom fetcher that happen to be AxiosErrors.
+    const fetchResponse = this.customFetch
+      ? await this.postWithCustomFetch<T>(path, body)
+      : undefined;
     try {
-      const response = await this.axios.post<T>(path, body);
+      const response = fetchResponse ?? (await this.axios.post<T>(path, body));
+
+      if (fetchResponse && (response.status < 200 || response.status >= 300)) {
+        throw new AxiosError(
+          `Request failed with status code ${response.status}`,
+          [AxiosError.ERR_BAD_REQUEST, AxiosError.ERR_BAD_RESPONSE][
+            Math.floor(response.status / 100) - 4
+          ],
+          response.config,
+          undefined,
+          response,
+        );
+      }
 
       if (isHyperliquidErrorResponse(response.data)) {
         const message =
@@ -266,6 +293,82 @@ export abstract class BaseRestClient {
 
       throw error;
     }
+  }
+
+  private async postWithCustomFetch<T>(
+    path: string,
+    body: unknown,
+  ): Promise<AxiosResponse<T>> {
+    if (
+      ArrayBuffer.isView(body) ||
+      [
+        '[object ArrayBuffer]',
+        '[object SharedArrayBuffer]',
+        '[object Blob]',
+        '[object File]',
+        '[object FormData]',
+        '[object ReadableStream]',
+      ].includes(Object.prototype.toString.call(body)) ||
+      (body !== null &&
+        typeof body === 'object' &&
+        'pipe' in body &&
+        typeof body.pipe === 'function')
+    ) {
+      throw new Error(
+        'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint.',
+      );
+    }
+
+    const url = axios.getUri({ baseURL: this.baseUrl, url: path });
+    const data =
+      typeof body === 'string'
+        ? body
+        : body == null
+          ? undefined
+          : JSON.stringify(body);
+    const headers: Record<string, string> = {
+      Accept: 'application/json, text/plain, */*',
+      ...DEFAULT_REQUEST_HEADERS,
+      'Content-Type':
+        body !== null && typeof body === 'object'
+          ? 'application/json'
+          : 'application/x-www-form-urlencoded',
+    };
+    const fetchFn = this.customFetch!;
+    const result = await fetchFn(url, {
+      method: 'POST',
+      headers,
+      ...(data === undefined ? {} : { body: data }),
+      ...(this.fetchTimeout &&
+      typeof AbortSignal !== 'undefined' &&
+      typeof AbortSignal.timeout === 'function'
+        ? { signal: AbortSignal.timeout(this.fetchTimeout) }
+        : {}),
+    });
+    const text = await result.text();
+    let responseData: unknown = text;
+    try {
+      responseData = JSON.parse(text);
+    } catch {
+      // Match axios's default handling of text and empty response bodies.
+    }
+    const responseHeaders: Record<string, string> = {};
+    result.headers.forEach((value, key) => {
+      responseHeaders[key.toLowerCase()] = value;
+    });
+    return {
+      data: responseData as T,
+      status: result.status,
+      statusText: result.statusText,
+      headers: responseHeaders,
+      config: {
+        url,
+        method: 'post',
+        data,
+        headers: new AxiosHeaders(headers),
+        timeout: this.fetchTimeout,
+      },
+    };
   }
 
   private async beforeActionSubmission(

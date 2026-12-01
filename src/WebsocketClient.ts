@@ -126,6 +126,9 @@ export class WebsocketClient extends BaseWebsocketClient<
           : { assetCacheTtlMs: options.assetCacheTtlMs }),
         ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
         ...(options.testnet === undefined ? {} : { testnet: options.testnet }),
+        ...(options.requestOptions?.customFetch === undefined
+          ? {}
+          : { customFetch: options.requestOptions.customFetch }),
       },
       options.requestOptions,
     );

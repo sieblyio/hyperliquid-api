@@ -139,9 +139,7 @@ function uint64ToBytes(value: number): Uint8Array {
   }
 
   const bytes = new Uint8Array(8);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(0, Math.floor(value / 0x100000000), false);
-  view.setUint32(4, value % 0x100000000, false);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(value), false);
   return bytes;
 }
 

@@ -20,7 +20,7 @@ export interface TypedDataField {
 }
 
 export interface TypedDataDomain {
-  chainId: number | string;
+  chainId: bigint | number | string;
   name: string;
   verifyingContract: string;
   version: string;
@@ -97,10 +97,36 @@ export interface RequestOptions {
   timeout?: number;
 }
 
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+
 export interface RestClientOptions {
   accountAddress?: string;
   assetCacheTtlMs?: number;
   baseUrl?: string;
+  /**
+   * Optional fetch-compatible REST transport. Default: unset (axios).
+   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
+   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetch?: CustomFetch;
   keepAlive?: boolean;
   keepAliveMsecs?: number;
   /** Coordinate across threads/processes; the default manager is local to this module instance. */

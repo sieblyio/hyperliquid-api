@@ -62,6 +62,7 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 ## REST API Examples
 
 - [REST API](#rest-api)
+- [Edge runtimes / native fetch (optional)](#edge-runtimes--native-fetch-optional)
 - [Assets](#assets)
 - [Use a viem account, browser wallet or Privy/embedded wallet signer](#use-a-viem-account-browser-wallet-or-privyembedded-wallet-signer)
 - [Nonces](#nonces)
@@ -291,6 +292,54 @@ const client = new RestClient({ testnet: true }, { timeout: 5_000 });
 Set `vaultAddress` on the client or per request when signing for a vault or subaccount. The SDK lowercases all EVM addresses before signing.
 
 Account getters such as `getBalances()`, `getSpotBalances()`, `getPerpAccountSummary()`, and `getPortfolio()` can omit `user` on an authenticated client. The SDK uses `vaultAddress` or `accountAddress` when configured. Otherwise it resolves an API wallet to its master account with one `userRole` request and caches the result for that client instance. Call `getAccountAddress()` to inspect the resolved address. Public clients without an account or signer must pass `user`.
+
+## Edge runtimes / native fetch (optional)
+
+Axios remains the default REST transport. Opt in to the runtime's native fetch
+on a client, without adding dependencies:
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+
+const client = new RestClient({ customFetch: fetch });
+const metadata = await client.getPerpMetadata();
+```
+
+For a Cloudflare Workers service binding or an egress fetcher:
+
+```ts
+const client = new RestClient({
+  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+Wrappers can add runtime-specific options such as `cache: 'no-store'` or their
+own abort signal. The SDK calls the fetch function detached, passes the same
+request URL and JSON body, and parses JSON or plain-text responses through its
+existing response/error handling. HTTP errors remain `HyperliquidApiError`;
+errors thrown by your fetcher (including network and abort errors) pass through
+unchanged.
+
+Axios-only settings in the second constructor argument, including adapters,
+agents, interceptors, headers, and transforms, are not applied in this mode.
+The exception is `timeout` (including the SDK default), which becomes
+`AbortSignal.timeout(timeout)` when supported; `timeout: 0` disables it.
+Binary and multipart bodies are rejected locally; use the default axios
+transport for those requests. Axios remains installed, so this option does not
+remove it from the package or guarantee a smaller bundle.
+
+`CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse` are exported
+structural types, requiring no DOM library. WebSocket metadata reads receive
+the transport through the existing REST `requestOptions` object:
+
+```ts
+import { WebsocketClient } from '@siebly/hyperliquid-api';
+
+const ws = new WebsocketClient({ requestOptions: { customFetch: fetch } });
+```
+
+`WebsocketAPIClient({ customFetch: fetch })` forwards it to its internal REST
+metadata client; its WebSocket requests continue to use WebSockets.
 
 ## Assets
 
