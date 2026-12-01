@@ -263,7 +263,7 @@ Node.js 22 or newer is supported. Every example below is plain JavaScript.
 
 ## Set up a wallet and API wallet
 
-Public market data and account-state reads do not require a private key. Hyperliquid account state is queried by public address.
+With `@siebly/hyperliquid-api`, public market data and account-state reads do not require a private key. Hyperliquid account state is queried by public address.
 
 Orders and other Exchange actions require a signer. For an automated process, create and approve an API wallet from the [Hyperliquid API page](https://app.hyperliquid.xyz/API). Hyperliquid also calls these agent wallets.
 
@@ -509,7 +509,7 @@ Asset IDs differ across Mainnet and Testnet. Resolve them against the same netwo
 
 ## Build with Hyperliquid WebSocket streams
 
-`WebsocketClient` manages connections, JSON parsing, heartbeats, reconnects, and resubscriptions. Subscriptions are objects that match Hyperliquid's documented channel types.
+`WebsocketClient` from `@siebly/hyperliquid-api` manages connections, JSON parsing, heartbeats, reconnects, and resubscriptions. Subscriptions are objects that match Hyperliquid's documented channel types.
 
 ### 4. Subscribe to public market data
 
@@ -700,7 +700,7 @@ Every lifecycle, message, response, and exception event includes `wsKey`. Most s
 
 ## Place and manage Testnet orders
 
-Use Hyperliquid Testnet to run the following workflows. Create and approve an API wallet from the [Testnet API page](https://app.hyperliquid-testnet.xyz/API), fund the account from the [Testnet faucet](https://app.hyperliquid-testnet.xyz/drip), then set `HYPERLIQUID_TESTNET_API_WALLET_KEY` and `HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS`. The faucet currently requires the same address to have deposited on Mainnet.
+These workflows use `RestClient` from `@siebly/hyperliquid-api` (`npm install @siebly/hyperliquid-api`) on Hyperliquid Testnet. Create and approve an API wallet from the [Testnet API page](https://app.hyperliquid-testnet.xyz/API), fund the account from the [Testnet faucet](https://app.hyperliquid-testnet.xyz/drip), then set `HYPERLIQUID_TESTNET_API_WALLET_KEY` and `HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS`. The faucet currently requires the same address to have deposited on Mainnet.
 
 The SDK signs Exchange actions with the API wallet and sends account queries for the configured account address. It lowercases EVM addresses and formats action fields in the order required by Hyperliquid's signing rules.
 
@@ -1008,7 +1008,7 @@ The account needs enough Testnet USDC to reserve the order. A Spot sell needs th
 
 ### Market orders, closing positions, and leverage
 
-`submitMarketOrder()` is an immediate-or-cancel limit order with a protection price. When `price` is omitted, the SDK loads the current midpoint, applies `maxSlippage`, rounds the protection price to Hyperliquid's rules, and rounds size down to `szDecimals`.
+`submitMarketOrder()` in `@siebly/hyperliquid-api` is an immediate-or-cancel limit order with a protection price. When `price` is omitted, the SDK loads the current midpoint, applies `maxSlippage`, rounds the protection price to Hyperliquid's rules, and rounds size down to `szDecimals`.
 
 Call `submitMarketOrder()` with `symbol`, `side`, `size`, and an optional `maxSlippage`. For example, a BTC buy can use `{ symbol: 'BTC', side: 'buy', size: '0.001', maxSlippage: 0.01 }`.
 
@@ -1024,7 +1024,7 @@ These are signed production actions on Mainnet and signed test actions on Testne
 
 ## Send Info and Exchange requests with the WebSocket API
 
-`WebsocketAPIClient` exposes the same promise-based methods as `RestClient`, but sends supported Info and Exchange requests through Hyperliquid's WebSocket POST protocol.
+`WebsocketAPIClient` from `@siebly/hyperliquid-api` exposes the same promise-based methods as `RestClient`, but sends supported Info and Exchange requests through Hyperliquid's WebSocket POST protocol.
 
 The SDK opens the connection when needed, assigns a unique request ID, matches the response to the promise, and rejects protocol errors. The raw `id` and response wrapper do not need to be managed by application code.
 
@@ -1200,7 +1200,7 @@ An order-command response acknowledges the action and reports its immediate stat
 
 ## Explore more REST API methods
 
-`RestClient` covers Hyperliquid's wider Info and Exchange surfaces. The following groups are a starting map rather than a complete list.
+`RestClient` in `@siebly/hyperliquid-api` covers Hyperliquid's wider Info and Exchange surfaces. The following groups are a starting map rather than a complete list.
 
 ### Market and account information
 
