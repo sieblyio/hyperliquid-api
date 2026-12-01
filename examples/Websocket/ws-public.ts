@@ -24,6 +24,8 @@ const wsClient = new WebsocketClient(
   logger,
 );
 
+const prices: Record<string, { markPx?: string; midPx?: string | null }> = {};
+
 wsClient.on('open', (data) => {
   console.log('ws connection opened:', data.wsKey);
 });
@@ -33,6 +35,7 @@ wsClient.on('reconnecting', ({ wsKey }) => {
 });
 
 wsClient.on('reconnected', (data) => {
+  for (const coin of Object.keys(prices)) delete prices[coin];
   console.log('ws has reconnected ', data?.wsKey);
 });
 
@@ -50,8 +53,12 @@ wsClient.on('response', (event) => {
 
 wsClient.on('message', (event) => {
   switch (event.channel) {
-    case 'allMids':
-      console.log('allMids BTC:', event.data.mids.BTC);
+    case 'fastAssetCtxs':
+      // Snapshot first, then changed coins and fields only. null means no book mid.
+      for (const [coin, ctx] of Object.entries(event.data)) {
+        prices[coin] = { ...prices[coin], ...ctx };
+      }
+      console.log('BTC:', prices.BTC);
       break;
     case 'l2Book':
       console.log(
@@ -77,7 +84,7 @@ wsClient.on('message', (event) => {
 async function main() {
   try {
     await wsClient.subscribe([
-      { type: 'allMids' },
+      { type: 'fastAssetCtxs' },
       { type: 'l2Book', coin: 'ETH' },
       { type: 'trades', coin: 'BTC' },
       { type: 'candle', coin: 'ETH', interval: '1m' },

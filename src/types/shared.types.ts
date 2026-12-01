@@ -20,7 +20,7 @@ export interface TypedDataField {
 }
 
 export interface TypedDataDomain {
-  chainId: bigint | number | string;
+  chainId: number | string;
   name: string;
   verifyingContract: string;
   version: string;
@@ -43,6 +43,46 @@ export interface HyperliquidSigner {
   ) => Promise<string>;
 }
 
+/** Structural viem input; no viem installation is needed to use the SDK. */
+export interface ViemSignTypedDataParameters {
+  domain: {
+    chainId: number;
+    name: string;
+    verifyingContract: `0x${string}`;
+    version: string;
+  };
+  types: TypedDataTypes;
+  primaryType: string;
+  message: Record<string, unknown>;
+}
+
+export interface ViemLocalAccountLike {
+  type: 'local';
+  address: `0x${string}`;
+  signTypedData(params: ViemSignTypedDataParameters): Promise<`0x${string}`>;
+}
+
+export interface ViemWalletClientLike {
+  /** viem publishes this as string; runtime detection requires 'walletClient'. */
+  type: string;
+  account?: { address: `0x${string}` } | undefined;
+  signTypedData(
+    params: ViemSignTypedDataParameters & {
+      // Opaque viem Account: forward the original client.account without recreating it.
+      // Its local/smart account variants require methods outside this SDK's contract.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      account: any;
+    },
+  ): Promise<`0x${string}`>;
+}
+
+export type HyperliquidSignerInput =
+  HyperliquidSigner | ViemLocalAccountLike | ViemWalletClientLike;
+
+/**
+ * Awaited with a lower-case signer address; must return a non-negative safe integer.
+ * Invalid results throw RangeError before sending. Coordinate unique values across workers.
+ */
 export interface NonceProvider {
   nextNonce(signerAddress: string): Promise<number> | number;
 }
@@ -63,9 +103,10 @@ export interface RestClientOptions {
   baseUrl?: string;
   keepAlive?: boolean;
   keepAliveMsecs?: number;
+  /** Coordinate across threads/processes; the default manager is local to this module instance. */
   nonceProvider?: NonceProvider;
   privateKey?: string;
-  signer?: HyperliquidSigner;
+  signer?: HyperliquidSignerInput;
   testnet?: boolean;
   vaultAddress?: string;
 }

@@ -562,7 +562,8 @@ describe('RestClient Exchange requests', () => {
       t: true,
     });
     await instance.cancelTwapOrder({ a: 0, t: 7 });
-    await instance.setCancelAllAfter({ time: 4_000 });
+    const cancelTime = Date.now() + 60_000;
+    await instance.setCancelAllAfter({ time: cancelTime });
 
     expect(findAction(instance, 'updateLeverage')).toEqual({
       type: 'updateLeverage',
@@ -592,7 +593,7 @@ describe('RestClient Exchange requests', () => {
     });
     expect(findAction(instance, 'scheduleCancel')).toEqual({
       type: 'scheduleCancel',
-      time: 4_000,
+      time: cancelTime,
     });
   });
 

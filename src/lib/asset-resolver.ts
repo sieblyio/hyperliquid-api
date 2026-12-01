@@ -155,11 +155,12 @@ export class AssetResolver {
 
   // Official Python Info.name_to_coin: exact dict lookup, no case folding.
   async nameToCoin(name: string): Promise<string> {
+    if (/^#\d+$/.test(name)) return name;
     await this.ensureLoaded();
     const resolved = this.aliases.get(name);
     if (!resolved) {
       throw new RangeError(
-        `Unknown Hyperliquid asset "${name}". Call refreshAssetMetadata() after a new listing.`,
+        `Unknown Hyperliquid asset "${name}". Coin names are case-sensitive; try the upper-case symbol. Call refreshAssetMetadata() after a new listing.`,
       );
     }
     return resolved.canonicalName;

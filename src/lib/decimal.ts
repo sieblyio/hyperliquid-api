@@ -35,15 +35,10 @@ export function decimalToScaledInteger(
     );
   }
 
-  const scaled =
-    BigInt(integer) * 10n ** BigInt(decimalPlaces) +
-    BigInt(fraction.padEnd(decimalPlaces, '0') || '0');
+  const scaled = Number(`${integer}${fraction.padEnd(decimalPlaces, '0')}`);
   const signed = negative ? -scaled : scaled;
 
-  if (
-    signed > BigInt(Number.MAX_SAFE_INTEGER) ||
-    signed < BigInt(Number.MIN_SAFE_INTEGER)
-  ) {
+  if (!Number.isSafeInteger(signed)) {
     throw new RangeError(
       `${value} cannot be represented safely as a scaled JavaScript integer.`,
     );

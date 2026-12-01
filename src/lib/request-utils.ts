@@ -24,18 +24,66 @@ export function buildUserSignedAction(
 }
 
 export function decimalOrSubaccountAmount(value: string): string {
+  if (typeof value !== 'string') {
+    throw new TypeError('amount must be a string.');
+  }
   const match = /^(.+?)\s+subaccount:(0x[0-9a-fA-F]{40})$/.exec(value);
   if (!match) {
-    return decimalToWire(value);
+    return positiveDecimal(value, 'amount');
   }
 
-  return `${decimalToWire(match[1])} subaccount:${normalizeAddresses(match[2])}`;
+  return `${positiveDecimal(match[1], 'amount')} subaccount:${normalizeAddresses(match[2])}`;
 }
 
 export function positiveDecimal(value: string, field: string): string {
+  if (field === 'amount' && typeof value !== 'string') {
+    throw new TypeError(`${field} must be a string.`);
+  }
   const normalized = decimalToWire(value);
   if (normalized === '0' || normalized.startsWith('-')) {
     throw new RangeError(`${field} must be greater than zero.`);
+  }
+  return normalized;
+}
+
+export function validateDestination(value: string): string {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(value)) {
+    throw new TypeError(
+      'destination must be 0x followed by 40 hex characters.',
+    );
+  }
+  return value;
+}
+
+export function validateCloid(value: unknown, field: string): string {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{32}$/.test(value)) {
+    throw new TypeError(
+      `${field} must be 0x followed by 32 hex characters (128 bits).`,
+    );
+  }
+  return value;
+}
+
+/** Validate without rounding. Numeric asset IDs may have no precision metadata. */
+export function validatePrice(
+  value: string,
+  field: string,
+  asset: ResolvedAsset,
+): string {
+  const normalized = positiveDecimal(value, field);
+  if (asset.szDecimals === undefined) return normalized;
+  const [integer, fraction = ''] = normalized.split('.');
+  const maxDecimals =
+    (asset.kind === 'spot' || asset.kind === 'outcome' ? 8 : 6) -
+    asset.szDecimals;
+  const significantFigures = `${integer}${fraction}`.replace(/^0+/, '').length;
+  if (
+    fraction.length &&
+    (fraction.length > maxDecimals || significantFigures > 5)
+  ) {
+    throw new RangeError(
+      `${field} "${value}" allows at most 5 significant figures and ${maxDecimals} decimal places; integer prices are always allowed.`,
+    );
   }
   return normalized;
 }

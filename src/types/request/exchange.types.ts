@@ -7,7 +7,7 @@ import type {
   OrderWireInput,
 } from '../../lib/action-factory.js';
 import type {
-  HyperliquidSigner,
+  HyperliquidSignerInput,
   JsonObject,
   L1ActionOptions,
   UserSignedActionOptions,
@@ -20,12 +20,12 @@ export type RawUserSignedRequestOptions = UserSignedActionOptions;
 
 export interface MultiSigL1RequestOptions extends RawL1RequestOptions {
   multiSigUser: string;
-  signers: readonly [HyperliquidSigner, ...HyperliquidSigner[]];
+  signers: readonly [HyperliquidSignerInput, ...HyperliquidSignerInput[]];
 }
 
 export interface MultiSigUserSignedRequestOptions extends RawUserSignedRequestOptions {
   multiSigUser: string;
-  signers: readonly [HyperliquidSigner, ...HyperliquidSigner[]];
+  signers: readonly [HyperliquidSignerInput, ...HyperliquidSignerInput[]];
 }
 
 export interface SubmitOrderRequest {
@@ -36,6 +36,7 @@ export interface SubmitOrderRequest {
 export type OrderSide = 'buy' | 'sell';
 
 export interface SubmitMarketOrderRequest {
+  /** 0x followed by 32 hex characters (128 bits). */
   clientOrderId?: string;
   maxSlippage?: number;
   price?: string;
@@ -46,6 +47,7 @@ export interface SubmitMarketOrderRequest {
 }
 
 export interface SubmitMarketCloseRequest {
+  /** 0x followed by 32 hex characters (128 bits). */
   clientOrderId?: string;
   maxSlippage?: number;
   price?: string;
@@ -54,6 +56,7 @@ export interface SubmitMarketCloseRequest {
 }
 
 export interface SubmitLimitOrderRequest {
+  /** 0x followed by 32 hex characters (128 bits). */
   clientOrderId?: string;
   postOnly?: boolean;
   price: string;
@@ -61,7 +64,7 @@ export interface SubmitLimitOrderRequest {
   side: OrderSide;
   size: string;
   symbol: AssetIdentifier;
-  timeInForce?: 'GTC' | 'IOC';
+  timeInForce?: 'GTC' | 'IOC' | 'Gtc' | 'Ioc';
 }
 
 export interface ModifyOrderRequest extends ModifyWireInput {
@@ -128,6 +131,7 @@ export interface SubmitTrailingStopRequest {
 export interface TransferUsdToOrFromSubAccountRequest {
   isDeposit: boolean;
   subAccountUser: string;
+  /** Integer micro-USDC: 1 USDC = 1_000_000. */
   usd: number;
 }
 
@@ -217,4 +221,8 @@ export interface SetUserAbstractionRequest {
 
 export type DeployPerpRequest = Omit<JsonObject, 'type'>;
 export type DeploySpotRequest = Omit<JsonObject, 'type'>;
-export type SubmitUserOutcomeRequest = Omit<JsonObject, 'type'>;
+export type SubmitUserOutcomeRequest =
+  | { splitOutcome: { outcome: number; amount: string } }
+  | { mergeOutcome: { outcome: number; amount: string | null } }
+  | { mergeQuestion: { question: number; amount: string | null } }
+  | { negateOutcome: { question: number; outcome: number; amount: string } };
