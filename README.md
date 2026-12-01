@@ -1,4 +1,4 @@
-# Node.js & JavaScript SDK for Hyperliquid REST APIs & WebSockets
+# Hyperliquid JavaScript & TypeScript SDK for REST APIs & WebSockets
 
 [![Build & Test](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml/badge.svg?branch=main)](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml)
 [![npm version](https://img.shields.io/npm/v/%40siebly%2Fhyperliquid-api)][1]
@@ -19,7 +19,7 @@
 
 [1]: https://www.npmjs.com/package/@siebly/hyperliquid-api
 
-Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events.
+Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events. It runs on Node.js 22+, Bun, Deno, browsers, React Native and Cloudflare Workers.
 
 Take a look at our dedicated [HyperLiquid API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
 
@@ -55,6 +55,7 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 
 - [Installation](#installation)
   - [Frameworks & Quickstart Guides](#frameworks--quickstart-guides)
+  - [Coming from Other SDKs or AI-Written Code](#coming-from-other-sdks-or-ai-written-code)
 - [Documentation](#documentation)
 - [Issues & Discussion](#issues--discussion)
 - [Related Projects](#related-projects)
@@ -89,10 +90,15 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 ## Installation
 
 ```bash
+# Node.js 22 or newer, and browser (Vite, React, Next.js), React Native (Expo) and Cloudflare Workers projects
 npm install @siebly/hyperliquid-api
-```
 
-Node.js 22 or newer is supported.
+# Bun
+bun add @siebly/hyperliquid-api
+
+# Deno 2
+deno add npm:@siebly/hyperliquid-api
+```
 
 ### Frameworks & Quickstart Guides
 
@@ -107,6 +113,30 @@ Our complete Hyperliquid SDK supports all the major JavaScript runtimes. For max
 | Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
 
 Refer to [runtime compatibility](https://sieblyio.github.io/docs/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
+
+### Coming from Other SDKs or AI-Written Code
+
+Code written from memory by AI assistants, or ported from other Hyperliquid or exchange SDKs, often gets these details wrong:
+
+- **No API key or secret.** Hyperliquid signs with a wallet key. Pass `privateKey` (your API wallet key) and `accountAddress` (the master account or subaccount it trades for). Options such as `key`, `secret` or `apiKey` do not exist. For an external wallet, pass a [custom signer](#custom-signer).
+- **Prices and sizes are strings.** Use decimal strings such as `price: '95000'` and `size: '0.001'`. JavaScript numbers are not accepted for decimal fields.
+- **Method names follow the REST client, not the raw request type.**
+
+  | Raw Info or Exchange type | `RestClient` method                                                                   |
+  | ------------------------- | ------------------------------------------------------------------------------------- |
+  | `allMids`                 | `getAllMids()`                                                                        |
+  | `l2Book`                  | `getOrderBook()`                                                                      |
+  | `meta`                    | `getPerpMetadata()`                                                                   |
+  | `metaAndAssetCtxs`        | `getPerpAssetContexts()`                                                              |
+  | `clearinghouseState`      | `getPerpAccountSummary()`                                                             |
+  | `openOrders`              | `getOpenOrders()`                                                                     |
+  | `userFills`               | `getUserFills()`                                                                      |
+  | `candleSnapshot`          | `getCandles()`                                                                        |
+  | `order`                   | `submitLimitOrder()`, `submitMarketOrder()` or `submitOrder()` for native order wires |
+  | `cancel`                  | `cancelOrders()`                                                                      |
+
+- **`GTC` vs `Gtc`.** The `submitLimitOrder()` helper takes `timeInForce: 'GTC'` or `'IOC'` (or `postOnly: true`). The native order wire passed to `submitOrder()` uses Hyperliquid's own casing: `t: { limit: { tif: 'Gtc' } }`, `'Ioc'` or `'Alo'`.
+- **Testnet is a client option.** Set `testnet: true` on each client. Changing only a URL does not change the signing network.
 
 ## Documentation
 
