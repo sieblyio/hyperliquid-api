@@ -373,7 +373,8 @@ Balance responses keep Hyperliquid's token names. For example, SOL shown in the 
 ## Use a viem account, browser wallet or Privy/embedded wallet signer
 
 Pass a viem local account or wallet client directly as `signer`; no adapter is needed.
-Install viem in your application yourself. The SDK has no viem dependency.
+viem is an optional peer dependency (`>=2.57.17`) and is never loaded by the SDK. Install it in your
+application yourself.
 Avoid viem **2.57.12–2.57.16**, which reject Hyperliquid's `HyperliquidTransaction:*`
 EIP-712 type names; use 2.57.11 or 2.57.17 and later.
 
@@ -431,6 +432,8 @@ The SDK selects the primary EIP-712 type for every action and normalizes viem in
 once. The same inputs work in multisig `signers` arrays and `WebsocketAPIClient`.
 Use `accountAddress` with an API wallet to identify the master account; transfers,
 withdrawals, and other user-signed actions still require the account owner's signer.
+
+See [examples/Rest/rest-viem-signer.ts](./examples/Rest/rest-viem-signer.ts) for a runnable example.
 
 For an API wallet, pass the master account address to avoid an extra `userRole` lookup:
 
