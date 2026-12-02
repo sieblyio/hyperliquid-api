@@ -44,8 +44,6 @@ export class ActionBuilder {
 
   private readonly signer: HyperliquidSigner | undefined;
 
-  private readonly signerUsesPrivateKey: boolean;
-
   private signerAddressPromise?: Promise<string>;
 
   constructor(assetResolver: AssetResolver, options: RestClientOptions = {}) {
@@ -53,7 +51,6 @@ export class ActionBuilder {
       throw new TypeError('Provide either privateKey or signer, not both.');
     }
 
-    this.signerUsesPrivateKey = options.privateKey !== undefined;
     this.signer =
       options.privateKey !== undefined
         ? createPrivateKeySigner(options.privateKey)
@@ -268,10 +265,6 @@ export class ActionBuilder {
 
   hasSigner(): boolean {
     return this.signer !== undefined;
-  }
-
-  usesPrivateKeySigner(): boolean {
-    return this.signerUsesPrivateKey;
   }
 
   async signerAddress(): Promise<string> {

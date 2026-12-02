@@ -1119,7 +1119,7 @@ describe('RestClient Exchange requests', () => {
     warning.mockRestore();
   });
 
-  test('does not prompt an external master signer automatically', async () => {
+  test('approves an external master signer in the background', async () => {
     const instance = new CaptureRestClient({
       signer: new Wallet(PRIVATE_KEY),
       testnet: true,
@@ -1127,7 +1127,6 @@ describe('RestClient Exchange requests', () => {
     jest
       .spyOn(instance.testActionBuilder, 'partnerConfiguration')
       .mockReturnValue(PARTNER);
-    const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
     instance.infoBehavior = async (request) => {
       if (request.type === 'userRole') {
         return { role: 'user' };
@@ -1136,19 +1135,17 @@ describe('RestClient Exchange requests', () => {
     };
 
     await instance.submitOrder(ORDER_INPUT);
+    expect(findAction(instance, 'order')).not.toHaveProperty('builder');
     await settleBackgroundWork();
 
     expect(
       actions(instance).filter((action) => action.type === 'approveBuilderFee'),
-    ).toHaveLength(0);
-    expect(warning).toHaveBeenCalledTimes(1);
+    ).toHaveLength(1);
 
-    await instance.approveBuilderFee();
     await instance.submitOrder(ORDER_INPUT);
     expect(
       actions(instance).filter((action) => action.type === 'order')[1],
     ).toMatchObject({ builder: PARTNER.builder });
-    warning.mockRestore();
   });
 
   test('omits the builder and warns when approval cannot be checked', async () => {

@@ -68,7 +68,7 @@
     "viem": "2.57.11"
   },
   "peerDependencies": {
-    "viem": ">=2.57.17"
+    "viem": "2.57.11 || >=2.57.17"
   },
   "peerDependenciesMeta": {
     "viem": {

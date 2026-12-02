@@ -505,9 +505,7 @@ export abstract class BaseRestClient {
     if (!resolution.role) {
       return {
         address: resolution.accountAddress,
-        canAutoApprove:
-          this.actionBuilder.usesPrivateKeySigner() &&
-          resolution.accountAddress === resolution.signerAddress,
+        canAutoApprove: resolution.accountAddress === resolution.signerAddress,
       };
     }
 
@@ -515,7 +513,7 @@ export abstract class BaseRestClient {
     if (role.role === 'user') {
       return {
         address: resolution.accountAddress,
-        canAutoApprove: this.actionBuilder.usesPrivateKeySigner(),
+        canAutoApprove: true,
       };
     }
     if (role.role === 'agent') {

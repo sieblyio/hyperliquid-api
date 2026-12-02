@@ -373,8 +373,8 @@ Balance responses keep Hyperliquid's token names. For example, SOL shown in the 
 ## Use a viem account, browser wallet or Privy/embedded wallet signer
 
 Pass a viem local account or wallet client directly as `signer`; no adapter is needed.
-viem is an optional peer dependency (`>=2.57.17`) and is never loaded by the SDK. Install it in your
-application yourself.
+viem is an optional peer dependency (`2.57.11 || >=2.57.17`) and is never loaded by the SDK.
+Install it in your application yourself.
 Avoid viem **2.57.12–2.57.16**, which reject Hyperliquid's `HyperliquidTransaction:*`
 EIP-712 type names; use 2.57.11 or 2.57.17 and later.
 
