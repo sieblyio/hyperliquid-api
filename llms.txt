@@ -63,6 +63,7 @@ examples/
     rest-spot-order.ts
     rest-tpsl.ts
     rest-trailing-stop.ts
+    rest-viem-signer.ts
   Websocket/
     WS-API/
       ws-api-client.ts
@@ -129,6 +130,48 @@ import { RestClient } from '../../src/index.js';
 async function main()
 ⋮----
 // For a fixed price distance, use retracement: { px: '100' }.
+
+================
+File: examples/Rest/rest-viem-signer.ts
+================
+import { createWalletClient, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+⋮----
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Use a viem account as the signer instead of passing a private key.
+ *
+ * Wallet services such as Privy, Turnkey, Dynamic and Openfort can give you a
+ * viem account for an embedded or server wallet. Pass that account as
+ * `signer` in the same way. The key never has to reach this code.
+ *
+ * viem is not installed with this SDK. Add it to your own project:
+ * npm install viem
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-viem-signer.ts
+ *
+ * If the key is an API/agent wallet, also pass the master account:
+ * HYPERLIQUID_ACCOUNT_ADDRESS='0x...'
+ */
+⋮----
+// Any viem LocalAccount works here, including one from a wallet service.
+⋮----
+// Optional: if this is an API/agent wallet, pass the master/sub account:
+// accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS,
+// testnet: true,
+⋮----
+// A viem WalletClient created with an account can be passed as the signer too.
+⋮----
+async function main()
+⋮----
+// Signed actions such as orders, cancels, transfers and withdrawals all
+// go through the viem signer. This cancel is signed by the WalletClient
+// and changes nothing unless you have an order with this client order id.
 
 ================
 File: scripts/clean.mjs
@@ -510,65 +553,6 @@ import { RestClient } from '../../src/index.js';
 // testnet: true,
 ⋮----
 async function main()
-
-================
-File: examples/README.md
-================
-# Hyperliquid API - Examples
-
-This folder contains ready to go examples demonstrating the SDK, written in TypeScript (they also work in JavaScript after dropping type annotations).
-
-## Getting started
-
-- Clone the project, or install the module: `npm install @siebly/hyperliquid-api`.
-- Edit the sample as needed (some samples require a private key, or a change from `../src/index.js` to `@siebly/hyperliquid-api`).
-- Execute with tsx: `npx tsx examples/Rest/rest-public.ts`.
-
-Samples that refer to credentials via `process.env.HYPERLIQUID_PRIVATE_KEY` can be spawned with environment variables. Unix/macOS example:
-
-```
-HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-private.ts
-```
-
-If the key is an API/agent wallet, also pass the master account:
-
-```
-HYPERLIQUID_PRIVATE_KEY='0xabc' HYPERLIQUID_ACCOUNT_ADDRESS='0x...' npx tsx examples/Rest/rest-private.ts
-```
-
-Trading examples submit real orders on mainnet by default. Sizes are small and limit prices are far from market. Uncomment `testnet: true` in a sample to use testnet. Start with `rest-public.ts` and `rest-private.ts` before the order samples.
-
-### REST APIs
-
-All REST examples live in [examples/Rest](./Rest/).
-
-- `rest-public.ts` - Public Info: mids, books, candles, trades, metadata, asset aliases.
-- `rest-private.ts` - Authenticated Info reads: balances, positions, open orders, fills. No orders.
-- `rest-market-order.ts` - `submitMarketOrder()` then `submitMarketClose()`.
-- `rest-limit-order.ts` - GTC limit with client order id, status lookup, cancel by cloid.
-- `rest-spot-order.ts` - Spot limit on `PURR/USDC`, then cancel.
-- `rest-tpsl.ts` - Standalone stop plus grouped entry + TP/SL.
-- `rest-leverage.ts` - Cross/isolated leverage and isolated margin.
-- `rest-cancel-open-orders.ts` - Cancel every open order.
-- `rest-schedule-cancel.ts` - Dead-man's switch via `setCancelAllAfter()`.
-- `rest-rounding.ts` - Tick/lot rules for raw `submitOrder()` wires.
-
-### WebSockets
-
-All WebSocket examples live in [examples/Websocket](./Websocket/).
-
-#### Consumers
-
-These receive data from Hyperliquid WebSockets (market data, account updates). Data emits through `on('message')` with the original `channel`, `data`, and `wsKey`. Subscription acknowledgements emit through `on('response')`. Lifecycle events (`open`, `reconnecting`, `reconnected`, `exception`, `close`) fire on the same client. Use `subscribe()` and `unsubscribe()` to manage one topic or an array independently of listeners.
-
-- `ws-public.ts` - Public mids, book, trades, candles, bbo, asset context.
-- `ws-private.ts` - Account streams: fills, order updates, open orders, notifications. Needs `HYPERLIQUID_ADDRESS`.
-
-#### WebSocket API
-
-These send commands over Hyperliquid's WebSocket POST protocol. `WebsocketAPIClient` has the same methods as `RestClient`.
-
-- `WS-API/ws-api-client.ts` - Public Info over WS, plus an optional limit + cancel when `HYPERLIQUID_PRIVATE_KEY` is set.
 
 ================
 File: scripts/postbuild.mjs
@@ -980,6 +964,66 @@ import { DefaultLogger, WebsocketClient } from '../../src/index.js';
 // testnet: true,
 ⋮----
 async function main()
+
+================
+File: examples/README.md
+================
+# Hyperliquid API - Examples
+
+This folder contains ready to go examples demonstrating the SDK, written in TypeScript (they also work in JavaScript after dropping type annotations).
+
+## Getting started
+
+- Clone the project, or install the module: `npm install @siebly/hyperliquid-api`.
+- Edit the sample as needed (some samples require a private key, or a change from `../src/index.js` to `@siebly/hyperliquid-api`).
+- Execute with tsx: `npx tsx examples/Rest/rest-public.ts`.
+
+Samples that refer to credentials via `process.env.HYPERLIQUID_PRIVATE_KEY` can be spawned with environment variables. Unix/macOS example:
+
+```
+HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-private.ts
+```
+
+If the key is an API/agent wallet, also pass the master account:
+
+```
+HYPERLIQUID_PRIVATE_KEY='0xabc' HYPERLIQUID_ACCOUNT_ADDRESS='0x...' npx tsx examples/Rest/rest-private.ts
+```
+
+Trading examples submit real orders on mainnet by default. Sizes are small and limit prices are far from market. Uncomment `testnet: true` in a sample to use testnet. Start with `rest-public.ts` and `rest-private.ts` before the order samples.
+
+### REST APIs
+
+All REST examples live in [examples/Rest](./Rest/).
+
+- `rest-public.ts` - Public Info: mids, books, candles, trades, metadata, asset aliases.
+- `rest-private.ts` - Authenticated Info reads: balances, positions, open orders, fills. No orders.
+- `rest-viem-signer.ts` - Use a viem account or wallet client as the signer instead of a private key.
+- `rest-market-order.ts` - `submitMarketOrder()` then `submitMarketClose()`.
+- `rest-limit-order.ts` - GTC limit with client order id, status lookup, cancel by cloid.
+- `rest-spot-order.ts` - Spot limit on `PURR/USDC`, then cancel.
+- `rest-tpsl.ts` - Standalone stop plus grouped entry + TP/SL.
+- `rest-leverage.ts` - Cross/isolated leverage and isolated margin.
+- `rest-cancel-open-orders.ts` - Cancel every open order.
+- `rest-schedule-cancel.ts` - Dead-man's switch via `setCancelAllAfter()`.
+- `rest-rounding.ts` - Tick/lot rules for raw `submitOrder()` wires.
+
+### WebSockets
+
+All WebSocket examples live in [examples/Websocket](./Websocket/).
+
+#### Consumers
+
+These receive data from Hyperliquid WebSockets (market data, account updates). Data emits through `on('message')` with the original `channel`, `data`, and `wsKey`. Subscription acknowledgements emit through `on('response')`. Lifecycle events (`open`, `reconnecting`, `reconnected`, `exception`, `close`) fire on the same client. Use `subscribe()` and `unsubscribe()` to manage one topic or an array independently of listeners.
+
+- `ws-public.ts` - Public mids, book, trades, candles, bbo, asset context.
+- `ws-private.ts` - Account streams: fills, order updates, open orders, notifications. Needs `HYPERLIQUID_ADDRESS`.
+
+#### WebSocket API
+
+These send commands over Hyperliquid's WebSocket POST protocol. `WebsocketAPIClient` has the same methods as `RestClient`.
+
+- `WS-API/ws-api-client.ts` - Public Info over WS, plus an optional limit + cancel when `HYPERLIQUID_PRIVATE_KEY` is set.
 
 ================
 File: src/types/shared.types.ts
@@ -6744,7 +6788,16 @@ File: package.json
     "eslint-plugin-simple-import-sort": "^13.0.0",
     "jest": "^30.4.2",
     "prettier": "^3.8.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "viem": "2.57.11"
+  },
+  "peerDependencies": {
+    "viem": ">=2.57.17"
+  },
+  "peerDependenciesMeta": {
+    "viem": {
+      "optional": true
+    }
   },
   "overrides": {
     "@babel/core": "7.29.6",
@@ -7162,7 +7215,8 @@ Balance responses keep Hyperliquid's token names. For example, SOL shown in the 
 ## Use a viem account, browser wallet or Privy/embedded wallet signer
 
 Pass a viem local account or wallet client directly as `signer`; no adapter is needed.
-Install viem in your application yourself. The SDK has no viem dependency.
+viem is an optional peer dependency (`>=2.57.17`) and is never loaded by the SDK. Install it in your
+application yourself.
 Avoid viem **2.57.12–2.57.16**, which reject Hyperliquid's `HyperliquidTransaction:*`
 EIP-712 type names; use 2.57.11 or 2.57.17 and later.
 
@@ -7220,6 +7274,8 @@ The SDK selects the primary EIP-712 type for every action and normalizes viem in
 once. The same inputs work in multisig `signers` arrays and `WebsocketAPIClient`.
 Use `accountAddress` with an API wallet to identify the master account; transfers,
 withdrawals, and other user-signed actions still require the account owner's signer.
+
+See [examples/Rest/rest-viem-signer.ts](./examples/Rest/rest-viem-signer.ts) for a runnable example.
 
 For an API wallet, pass the master account address to avoid an extra `userRole` lookup:
 
