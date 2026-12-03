@@ -301,7 +301,7 @@ on a client, without adding dependencies:
 ```ts
 import { RestClient } from '@siebly/hyperliquid-api';
 
-const client = new RestClient({ customFetch: fetch });
+const client = new RestClient({ customFetchFn: fetch });
 const metadata = await client.getPerpMetadata();
 ```
 
@@ -309,7 +309,7 @@ For a Cloudflare Workers service binding or an egress fetcher:
 
 ```ts
 const client = new RestClient({
-  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
 });
 ```
 
@@ -335,10 +335,10 @@ the transport through the existing REST `requestOptions` object:
 ```ts
 import { WebsocketClient } from '@siebly/hyperliquid-api';
 
-const ws = new WebsocketClient({ requestOptions: { customFetch: fetch } });
+const ws = new WebsocketClient({ requestOptions: { customFetchFn: fetch } });
 ```
 
-`WebsocketAPIClient({ customFetch: fetch })` forwards it to its internal REST
+`WebsocketAPIClient({ customFetchFn: fetch })` forwards it to its internal REST
 metadata client; its WebSocket requests continue to use WebSockets.
 
 ## Assets

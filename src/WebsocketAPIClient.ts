@@ -19,13 +19,13 @@ export class WebsocketAPIClient extends RestClient {
   ) {
     super(options);
     this.wsClient = new WebsocketClient(
-      options.customFetch === undefined
+      options.customFetchFn === undefined
         ? options
         : {
             ...options,
             requestOptions: {
               ...options.requestOptions,
-              customFetch: options.customFetch,
+              customFetchFn: options.customFetchFn,
             },
           },
       logger,

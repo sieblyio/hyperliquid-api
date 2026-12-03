@@ -120,13 +120,6 @@ export interface RestClientOptions {
   accountAddress?: string;
   assetCacheTtlMs?: number;
   baseUrl?: string;
-  /**
-   * Optional fetch-compatible REST transport. Default: unset (axios).
-   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
-   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-  customFetch?: CustomFetch;
   keepAlive?: boolean;
   keepAliveMsecs?: number;
   /** Coordinate across threads/processes; the default manager is local to this module instance. */
@@ -135,6 +128,16 @@ export interface RestClientOptions {
   signer?: HyperliquidSignerInput;
   testnet?: boolean;
   vaultAddress?: string;
+  /**
+   * Optional fetch-compatible REST transport. Leave customFetchFn unset to use axios.
+   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
+   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
 }
 
 export interface ExchangeRequestEnvelope<Action = JsonObject> {
