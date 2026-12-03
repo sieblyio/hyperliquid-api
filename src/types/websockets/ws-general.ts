@@ -15,7 +15,7 @@ export interface WebsocketClientOptions {
   /** Reconnect automatically after an unexpected disconnect. Default: true. */
   autoReconnect?: boolean;
   baseUrl?: string;
-  /** Maximum time to open a connection, in milliseconds. Default: 1,000. */
+  /** Maximum time to open a connection, in milliseconds. Default: 10,000. */
   connectionTimeout?: number;
   /** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
   maxReconnectTimeout?: number;
