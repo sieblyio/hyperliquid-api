@@ -1026,214 +1026,6 @@ These send commands over Hyperliquid's WebSocket POST protocol. `WebsocketAPICli
 - `WS-API/ws-api-client.ts` - Public Info over WS, plus an optional limit + cancel when `HYPERLIQUID_PRIVATE_KEY` is set.
 
 ================
-File: src/types/shared.types.ts
-================
-import type { AxiosRequestConfig } from 'axios';
-⋮----
-export type HyperliquidNetwork = 'mainnet' | 'testnet';
-export type HyperliquidChain = 'Mainnet' | 'Testnet';
-⋮----
-export type JsonPrimitive = boolean | number | string | null;
-export type JsonValue =
-  JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
-export type JsonObject = Record<string, unknown>;
-⋮----
-export interface Signature {
-  r: string;
-  s: string;
-  v: number;
-}
-⋮----
-export interface TypedDataField {
-  name: string;
-  type: string;
-}
-⋮----
-export interface TypedDataDomain {
-  chainId: bigint | number | string;
-  name: string;
-  verifyingContract: string;
-  version: string;
-}
-⋮----
-export type TypedDataTypes = Record<string, TypedDataField[]>;
-⋮----
-/**
- * Portable signer contract used by the SDK.
- *
- * ethers Wallet and most browser wallet adapters already satisfy this shape.
- */
-export interface HyperliquidSigner {
-  address?: string;
-  getAddress?: () => Promise<string> | string;
-  signTypedData: (
-    domain: TypedDataDomain,
-    types: TypedDataTypes,
-    value: Record<string, unknown>,
-  ) => Promise<string>;
-}
-⋮----
-/** Structural viem input; no viem installation is needed to use the SDK. */
-export interface ViemSignTypedDataParameters {
-  domain: {
-    chainId: number;
-    name: string;
-    verifyingContract: `0x${string}`;
-    version: string;
-  };
-  types: TypedDataTypes;
-  primaryType: string;
-  message: Record<string, unknown>;
-}
-⋮----
-export interface ViemLocalAccountLike {
-  type: 'local';
-  address: `0x${string}`;
-  signTypedData(params: ViemSignTypedDataParameters): Promise<`0x${string}`>;
-}
-⋮----
-signTypedData(params: ViemSignTypedDataParameters): Promise<`0x$
-⋮----
-export interface ViemWalletClientLike {
-  /** viem publishes this as string; runtime detection requires 'walletClient'. */
-  type: string;
-  account?: { address: `0x${string}` } | undefined;
-  signTypedData(
-    params: ViemSignTypedDataParameters & {
-      // Opaque viem Account: forward the original client.account without recreating it.
-      // Its local/smart account variants require methods outside this SDK's contract.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      account: any;
-    },
-  ): Promise<`0x${string}`>;
-}
-⋮----
-/** viem publishes this as string; runtime detection requires 'walletClient'. */
-⋮----
-signTypedData(
-    params: ViemSignTypedDataParameters & {
-      // Opaque viem Account: forward the original client.account without recreating it.
-      // Its local/smart account variants require methods outside this SDK's contract.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      account: any;
-    },
-): Promise<`0x$
-⋮----
-// Opaque viem Account: forward the original client.account without recreating it.
-// Its local/smart account variants require methods outside this SDK's contract.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-⋮----
-export type HyperliquidSignerInput =
-  HyperliquidSigner | ViemLocalAccountLike | ViemWalletClientLike;
-⋮----
-/**
- * Awaited with a lower-case signer address; must return a non-negative safe integer.
- * Invalid results throw RangeError before sending. Coordinate unique values across workers.
- */
-export interface NonceProvider {
-  nextNonce(signerAddress: string): Promise<number> | number;
-}
-⋮----
-nextNonce(signerAddress: string): Promise<number> | number;
-⋮----
-export type RestClientNetworkOptions = Omit<
-  AxiosRequestConfig,
-  'baseURL' | 'data' | 'method' | 'url'
->;
-⋮----
-export interface RequestOptions {
-  signal?: AbortSignal;
-  timeout?: number;
-}
-⋮----
-export interface CustomFetchRequestInit {
-  method: string;
-  headers: Record<string, string>;
-  body?: string;
-  signal?: AbortSignal;
-}
-⋮----
-export interface CustomFetchResponse {
-  status: number;
-  statusText: string;
-  headers: { forEach(callback: (value: string, key: string) => void): void };
-  text(): Promise<string>;
-}
-⋮----
-headers:
-text(): Promise<string>;
-⋮----
-export type CustomFetch = (
-  url: string,
-  init: CustomFetchRequestInit,
-) => Promise<CustomFetchResponse>;
-⋮----
-export interface RestClientOptions {
-  accountAddress?: string;
-  assetCacheTtlMs?: number;
-  baseUrl?: string;
-  /**
-   * Optional fetch-compatible REST transport. Default: unset (axios).
-   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
-   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-  customFetch?: CustomFetch;
-  keepAlive?: boolean;
-  keepAliveMsecs?: number;
-  /** Coordinate across threads/processes; the default manager is local to this module instance. */
-  nonceProvider?: NonceProvider;
-  privateKey?: string;
-  signer?: HyperliquidSignerInput;
-  testnet?: boolean;
-  vaultAddress?: string;
-}
-⋮----
-/**
-   * Optional fetch-compatible REST transport. Default: unset (axios).
-   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
-   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-⋮----
-/** Coordinate across threads/processes; the default manager is local to this module instance. */
-⋮----
-export interface ExchangeRequestEnvelope<Action = JsonObject> {
-  action: Action;
-  expiresAfter: number | null;
-  nonce: number;
-  signature: Signature;
-  vaultAddress: string | null;
-}
-⋮----
-export interface BuilderCode {
-  b: string;
-  f: number;
-}
-⋮----
-export interface UserSignedActionDefinition {
-  payloadTypes: TypedDataField[];
-  primaryType: string;
-}
-⋮----
-export interface UserSignedActionInput {
-  [key: string]: unknown;
-  type: string;
-}
-⋮----
-export interface UserSignedActionOptions {
-  nonce?: number;
-  payloadMultiSigUser?: string;
-  outerSigner?: string;
-}
-⋮----
-export interface L1ActionOptions {
-  expiresAfter?: number;
-  nonce?: number;
-  vaultAddress?: string | null;
-}
-
-================
 File: src/index.ts
 ================
 
@@ -1595,53 +1387,215 @@ export interface TrailingStopResponseData {
 }
 
 ================
-File: src/WebsocketAPIClient.ts
+File: src/types/shared.types.ts
 ================
-import { HyperliquidWebSocketError } from './lib/websocket/errors.js';
-import {
-  DefaultLogger,
-  type DefaultLogger as Logger,
-} from './lib/websocket/logger.js';
-import { RestClient } from './RestClient.js';
-import type {
-  WebsocketAPIClientOptions,
-  WebsocketClientEventMap,
-} from './types/websockets/ws-general.js';
-import { WebsocketClient } from './WebsocketClient.js';
+import type { AxiosRequestConfig } from 'axios';
 ⋮----
-export class WebsocketAPIClient extends RestClient
+export type HyperliquidNetwork = 'mainnet' | 'testnet';
+export type HyperliquidChain = 'Mainnet' | 'Testnet';
 ⋮----
-constructor(
-    options: WebsocketAPIClientOptions = {},
-    logger: Logger = DefaultLogger,
-  )
+export type JsonPrimitive = boolean | number | string | null;
+export type JsonValue =
+  JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+export type JsonObject = Record<string, unknown>;
 ⋮----
-getWSClient(): WebsocketClient
+export interface Signature {
+  r: string;
+  s: string;
+  v: number;
+}
 ⋮----
-connect(): Promise<void>
+export interface TypedDataField {
+  name: string;
+  type: string;
+}
 ⋮----
-on<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
+export interface TypedDataDomain {
+  chainId: bigint | number | string;
+  name: string;
+  verifyingContract: string;
+  version: string;
+}
 ⋮----
-once<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
+export type TypedDataTypes = Record<string, TypedDataField[]>;
 ⋮----
-off<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
+/**
+ * Portable signer contract used by the SDK.
+ *
+ * ethers Wallet and most browser wallet adapters already satisfy this shape.
+ */
+export interface HyperliquidSigner {
+  address?: string;
+  getAddress?: () => Promise<string> | string;
+  signTypedData: (
+    domain: TypedDataDomain,
+    types: TypedDataTypes,
+    value: Record<string, unknown>,
+  ) => Promise<string>;
+}
 ⋮----
-isConnected(): boolean
+/** Structural viem input; no viem installation is needed to use the SDK. */
+export interface ViemSignTypedDataParameters {
+  domain: {
+    chainId: number;
+    name: string;
+    verifyingContract: `0x${string}`;
+    version: string;
+  };
+  types: TypedDataTypes;
+  primaryType: string;
+  message: Record<string, unknown>;
+}
 ⋮----
-close(): void
+export interface ViemLocalAccountLike {
+  type: 'local';
+  address: `0x${string}`;
+  signTypedData(params: ViemSignTypedDataParameters): Promise<`0x${string}`>;
+}
 ⋮----
-closeAll(): void
+signTypedData(params: ViemSignTypedDataParameters): Promise<`0x$
 ⋮----
-protected override post<T>(path: string, body: unknown): Promise<T>
+export interface ViemWalletClientLike {
+  /** viem publishes this as string; runtime detection requires 'walletClient'. */
+  type: string;
+  account?: { address: `0x${string}` } | undefined;
+  signTypedData(
+    params: ViemSignTypedDataParameters & {
+      // Opaque viem Account: forward the original client.account without recreating it.
+      // Its local/smart account variants require methods outside this SDK's contract.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      account: any;
+    },
+  ): Promise<`0x${string}`>;
+}
+⋮----
+/** viem publishes this as string; runtime detection requires 'walletClient'. */
+⋮----
+signTypedData(
+    params: ViemSignTypedDataParameters & {
+      // Opaque viem Account: forward the original client.account without recreating it.
+      // Its local/smart account variants require methods outside this SDK's contract.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      account: any;
+    },
+): Promise<`0x$
+⋮----
+// Opaque viem Account: forward the original client.account without recreating it.
+// Its local/smart account variants require methods outside this SDK's contract.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+⋮----
+export type HyperliquidSignerInput =
+  HyperliquidSigner | ViemLocalAccountLike | ViemWalletClientLike;
+⋮----
+/**
+ * Awaited with a lower-case signer address; must return a non-negative safe integer.
+ * Invalid results throw RangeError before sending. Coordinate unique values across workers.
+ */
+export interface NonceProvider {
+  nextNonce(signerAddress: string): Promise<number> | number;
+}
+⋮----
+nextNonce(signerAddress: string): Promise<number> | number;
+⋮----
+export type RestClientNetworkOptions = Omit<
+  AxiosRequestConfig,
+  'baseURL' | 'data' | 'method' | 'url'
+>;
+⋮----
+export interface RequestOptions {
+  signal?: AbortSignal;
+  timeout?: number;
+}
+⋮----
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+⋮----
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+⋮----
+headers:
+text(): Promise<string>;
+⋮----
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+⋮----
+export interface RestClientOptions {
+  accountAddress?: string;
+  assetCacheTtlMs?: number;
+  baseUrl?: string;
+  keepAlive?: boolean;
+  keepAliveMsecs?: number;
+  /** Coordinate across threads/processes; the default manager is local to this module instance. */
+  nonceProvider?: NonceProvider;
+  privateKey?: string;
+  signer?: HyperliquidSignerInput;
+  testnet?: boolean;
+  vaultAddress?: string;
+  /**
+   * Optional fetch-compatible REST transport. Leave customFetchFn unset to use axios.
+   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
+   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
+}
+⋮----
+/** Coordinate across threads/processes; the default manager is local to this module instance. */
+⋮----
+/**
+   * Optional fetch-compatible REST transport. Leave customFetchFn unset to use axios.
+   * Pass native fetch or a wrapper such as (url, init) => env.FETCHER.fetch(url, init).
+   * Axios-only settings (network options, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+⋮----
+export interface ExchangeRequestEnvelope<Action = JsonObject> {
+  action: Action;
+  expiresAfter: number | null;
+  nonce: number;
+  signature: Signature;
+  vaultAddress: string | null;
+}
+⋮----
+export interface BuilderCode {
+  b: string;
+  f: number;
+}
+⋮----
+export interface UserSignedActionDefinition {
+  payloadTypes: TypedDataField[];
+  primaryType: string;
+}
+⋮----
+export interface UserSignedActionInput {
+  [key: string]: unknown;
+  type: string;
+}
+⋮----
+export interface UserSignedActionOptions {
+  nonce?: number;
+  payloadMultiSigUser?: string;
+  outerSigner?: string;
+}
+⋮----
+export interface L1ActionOptions {
+  expiresAfter?: number;
+  nonce?: number;
+  vaultAddress?: string | null;
+}
 
 ================
 File: .gitignore
@@ -1665,102 +1619,6 @@ examples/tstests
 /tmp/
 localtest.sh
 rest-ts.ts
-
-================
-File: src/types/websockets/ws-general.ts
-================
-import type {
-  RestClientNetworkOptions,
-  RestClientOptions,
-} from '../shared.types.js';
-import type {
-  WebsocketMessageEvent,
-  WebsocketResponseEvent,
-} from './ws-events.js';
-import type { WebSocketConstructor, WebSocketLike } from './ws-portable.js';
-⋮----
-export type WsKey = 'api' | 'public' | `user:${string}`;
-⋮----
-export interface WebsocketClientOptions {
-  assetCacheTtlMs?: number;
-  /** Reconnect automatically after an unexpected disconnect. Default: true. */
-  autoReconnect?: boolean;
-  baseUrl?: string;
-  /** Maximum time to open a connection, in milliseconds. Default: 10,000. */
-  connectionTimeout?: number;
-  /** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
-  maxReconnectTimeout?: number;
-  /** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
-  pingInterval?: number;
-  /** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
-  pongTimeout?: number;
-  /** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
-  reconnectTimeout?: number;
-  /** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
-  requestTimeoutMs?: number;
-  /** REST metadata options; customFetch is forwarded to the internal REST client. */
-  requestOptions?: RestClientNetworkOptions &
-    Pick<RestClientOptions, 'customFetch'>;
-  testnet?: boolean;
-  webSocketConstructor?: WebSocketConstructor;
-  wsUrl?: string;
-}
-⋮----
-/** Reconnect automatically after an unexpected disconnect. Default: true. */
-⋮----
-/** Maximum time to open a connection, in milliseconds. Default: 10,000. */
-⋮----
-/** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
-⋮----
-/** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
-⋮----
-/** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
-⋮----
-/** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
-⋮----
-/** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
-⋮----
-/** REST metadata options; customFetch is forwarded to the internal REST client. */
-⋮----
-export type WebsocketAPIClientOptions = RestClientOptions &
-  Omit<WebsocketClientOptions, keyof RestClientOptions>;
-⋮----
-export type WebsocketLifecycleEvent =
-  'close' | 'exception' | 'open' | 'reconnected' | 'reconnecting';
-⋮----
-export interface WebsocketLifecycleContext<TWsKey extends string = WsKey> {
-  wsKey: TWsKey;
-  event?: unknown;
-}
-⋮----
-export interface WebsocketConnectionContext<
-  TWsKey extends string = WsKey,
-> extends WebsocketLifecycleContext<TWsKey> {
-  ws: WebSocketLike;
-  wsUrl: string;
-}
-⋮----
-export interface WebsocketExceptionEvent<
-  TWsKey extends string = WsKey,
-> extends WebsocketLifecycleContext<TWsKey> {
-  channel?: 'error' | 'post';
-  data?: unknown;
-}
-⋮----
-/** Argument tuples for the standard EventEmitter API. */
-export interface WebsocketClientEventMap<TWsKey extends string = WsKey> {
-  open: [event: WebsocketConnectionContext<TWsKey>];
-  reconnecting: [event: WebsocketLifecycleContext<TWsKey>];
-  reconnected: [event: WebsocketConnectionContext<TWsKey>];
-  close: [event: WebsocketLifecycleContext<TWsKey>];
-  message: [event: WebsocketMessageEvent<TWsKey>];
-  response: [event: WebsocketResponseEvent<TWsKey>];
-  exception: [event: WebsocketExceptionEvent<TWsKey>];
-}
-⋮----
-export type WebsocketLifecycleCallback = (
-  context: WebsocketLifecycleContext,
-) => void;
 
 ================
 File: src/types/websockets/ws-subscriptions.ts
@@ -2189,6 +2047,55 @@ export interface WebsocketSubscriptionData {
 ⋮----
 export type WebsocketEventFor<S extends WebsocketSubscription> =
   WebsocketSubscriptionData[S['type']];
+
+================
+File: src/WebsocketAPIClient.ts
+================
+import { HyperliquidWebSocketError } from './lib/websocket/errors.js';
+import {
+  DefaultLogger,
+  type DefaultLogger as Logger,
+} from './lib/websocket/logger.js';
+import { RestClient } from './RestClient.js';
+import type {
+  WebsocketAPIClientOptions,
+  WebsocketClientEventMap,
+} from './types/websockets/ws-general.js';
+import { WebsocketClient } from './WebsocketClient.js';
+⋮----
+export class WebsocketAPIClient extends RestClient
+⋮----
+constructor(
+    options: WebsocketAPIClientOptions = {},
+    logger: Logger = DefaultLogger,
+  )
+⋮----
+getWSClient(): WebsocketClient
+⋮----
+connect(): Promise<void>
+⋮----
+on<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
+⋮----
+once<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
+⋮----
+off<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
+⋮----
+isConnected(): boolean
+⋮----
+close(): void
+⋮----
+closeAll(): void
+⋮----
+protected override post<T>(path: string, body: unknown): Promise<T>
 
 ================
 File: docs/HYPERLIQUID_SDK_QUICKSTART_GUIDE.md
@@ -4036,6 +3943,102 @@ No. `testnet`, `baseUrl`, and `wsUrl` select the destination. A proxy only chang
 5. Add client order IDs, action deadlines, dead-man-switch refresh, and scoped recovery before moving a strategy to Mainnet.
 
 Continue with the [Hyperliquid SDK examples](https://siebly.io/examples/Hyperliquid), browse the [source repository](https://github.com/sieblyio/hyperliquid-api), and check the [official Hyperliquid API documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api) for current exchange behavior.
+
+================
+File: src/types/websockets/ws-general.ts
+================
+import type {
+  RestClientNetworkOptions,
+  RestClientOptions,
+} from '../shared.types.js';
+import type {
+  WebsocketMessageEvent,
+  WebsocketResponseEvent,
+} from './ws-events.js';
+import type { WebSocketConstructor, WebSocketLike } from './ws-portable.js';
+⋮----
+export type WsKey = 'api' | 'public' | `user:${string}`;
+⋮----
+export interface WebsocketClientOptions {
+  assetCacheTtlMs?: number;
+  /** Reconnect automatically after an unexpected disconnect. Default: true. */
+  autoReconnect?: boolean;
+  baseUrl?: string;
+  /** Maximum time to open a connection, in milliseconds. Default: 10,000. */
+  connectionTimeout?: number;
+  /** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
+  maxReconnectTimeout?: number;
+  /** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
+  pingInterval?: number;
+  /** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
+  pongTimeout?: number;
+  /** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
+  reconnectTimeout?: number;
+  /** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
+  requestTimeoutMs?: number;
+  /** REST metadata options; customFetchFn is forwarded to the internal REST client. */
+  requestOptions?: RestClientNetworkOptions &
+    Pick<RestClientOptions, 'customFetchFn'>;
+  testnet?: boolean;
+  webSocketConstructor?: WebSocketConstructor;
+  wsUrl?: string;
+}
+⋮----
+/** Reconnect automatically after an unexpected disconnect. Default: true. */
+⋮----
+/** Maximum time to open a connection, in milliseconds. Default: 10,000. */
+⋮----
+/** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
+⋮----
+/** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
+⋮----
+/** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
+⋮----
+/** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
+⋮----
+/** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
+⋮----
+/** REST metadata options; customFetchFn is forwarded to the internal REST client. */
+⋮----
+export type WebsocketAPIClientOptions = RestClientOptions &
+  Omit<WebsocketClientOptions, keyof RestClientOptions>;
+⋮----
+export type WebsocketLifecycleEvent =
+  'close' | 'exception' | 'open' | 'reconnected' | 'reconnecting';
+⋮----
+export interface WebsocketLifecycleContext<TWsKey extends string = WsKey> {
+  wsKey: TWsKey;
+  event?: unknown;
+}
+⋮----
+export interface WebsocketConnectionContext<
+  TWsKey extends string = WsKey,
+> extends WebsocketLifecycleContext<TWsKey> {
+  ws: WebSocketLike;
+  wsUrl: string;
+}
+⋮----
+export interface WebsocketExceptionEvent<
+  TWsKey extends string = WsKey,
+> extends WebsocketLifecycleContext<TWsKey> {
+  channel?: 'error' | 'post';
+  data?: unknown;
+}
+⋮----
+/** Argument tuples for the standard EventEmitter API. */
+export interface WebsocketClientEventMap<TWsKey extends string = WsKey> {
+  open: [event: WebsocketConnectionContext<TWsKey>];
+  reconnecting: [event: WebsocketLifecycleContext<TWsKey>];
+  reconnected: [event: WebsocketConnectionContext<TWsKey>];
+  close: [event: WebsocketLifecycleContext<TWsKey>];
+  message: [event: WebsocketMessageEvent<TWsKey>];
+  response: [event: WebsocketResponseEvent<TWsKey>];
+  exception: [event: WebsocketExceptionEvent<TWsKey>];
+}
+⋮----
+export type WebsocketLifecycleCallback = (
+  context: WebsocketLifecycleContext,
+) => void;
 
 ================
 File: src/types/response/info.types.ts
@@ -7143,7 +7146,7 @@ on a client, without adding dependencies:
 ```ts
 import { RestClient } from '@siebly/hyperliquid-api';
 
-const client = new RestClient({ customFetch: fetch });
+const client = new RestClient({ customFetchFn: fetch });
 const metadata = await client.getPerpMetadata();
 ```
 
@@ -7151,7 +7154,7 @@ For a Cloudflare Workers service binding or an egress fetcher:
 
 ```ts
 const client = new RestClient({
-  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
 });
 ```
 
@@ -7177,10 +7180,10 @@ the transport through the existing REST `requestOptions` object:
 ```ts
 import { WebsocketClient } from '@siebly/hyperliquid-api';
 
-const ws = new WebsocketClient({ requestOptions: { customFetch: fetch } });
+const ws = new WebsocketClient({ requestOptions: { customFetchFn: fetch } });
 ```
 
-`WebsocketAPIClient({ customFetch: fetch })` forwards it to its internal REST
+`WebsocketAPIClient({ customFetchFn: fetch })` forwards it to its internal REST
 metadata client; its WebSocket requests continue to use WebSockets.
 
 ## Assets
