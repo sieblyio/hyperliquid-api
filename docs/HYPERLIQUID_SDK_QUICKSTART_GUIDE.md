@@ -245,11 +245,11 @@ Hyperliquid uses one Info endpoint for market and account reads, one Exchange en
 
 `@siebly/hyperliquid-api` presents those surfaces through three clients:
 
-| Client | Use it for |
-| --- | --- |
-| `RestClient` | Market data, account state, orders, transfers, staking, vaults, subaccounts, and other REST API operations |
-| `WebsocketClient` | Public market-data and address-scoped account subscriptions |
-| `WebsocketAPIClient` | The same awaitable Info and signed Exchange methods over Hyperliquid's WebSocket POST protocol |
+| Client               | Use it for                                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `RestClient`         | Market data, account state, orders, transfers, staking, vaults, subaccounts, and other REST API operations |
+| `WebsocketClient`    | Public market-data and address-scoped account subscriptions                                                |
+| `WebsocketAPIClient` | The same awaitable Info and signed Exchange methods over Hyperliquid's WebSocket POST protocol             |
 
 `RestClient` also provides higher-level helpers such as `submitMarketOrder()`, `submitLimitOrder()`, `submitMarketClose()`, and `getBalances()`. Lower-level methods remain available for batching, TP/SL orders, transfers, vault operations, and other advanced workflows.
 
@@ -290,19 +290,19 @@ Never put a private key in browser code, logs, or committed configuration.
 
 ## Hyperliquid products and request vocabulary
 
-| Field or value | Example | Meaning |
-| --- | --- | --- |
-| Perpetual symbol | `BTC` | A perpetual market from `getPerpMetadata()` |
-| Spot pair | `HYPE/USDC` | A readable Spot alias resolved from current metadata |
-| Native Spot name | `PURR/USDC` or `@107` | The name used by HyperCore for a Spot pair |
-| HIP-3 symbol | `dex:COIN` | A market on a HIP-3 perpetual DEX |
-| Outcome asset | `#10` | An outcome-market identifier |
-| `szDecimals` | `5` | The allowed number of decimal places in order size |
-| `side` | `buy` or `sell` | The side accepted by the SDK's order helpers |
-| `clientOrderId` | `0x` plus 32 hex characters | Your [custom order ID](https://siebly.io/reference/glossary#custom-order-id), called `cloid` by Hyperliquid |
-| `accountAddress` | `HYPERLIQUID_ACCOUNT_ADDRESS` | The master account, subaccount, or vault whose state is queried |
-| `vaultAddress` | `HYPERLIQUID_VAULT_ADDRESS` | Optional routing for actions signed on behalf of a vault or subaccount |
-| `wsKey` | `public`, `api`, or `user:<address>` | The [WebSocket key](https://siebly.io/reference/glossary#ws-key) included with every emitted event |
+| Field or value   | Example                              | Meaning                                                                                                     |
+| ---------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Perpetual symbol | `BTC`                                | A perpetual market from `getPerpMetadata()`                                                                 |
+| Spot pair        | `HYPE/USDC`                          | A readable Spot alias resolved from current metadata                                                        |
+| Native Spot name | `PURR/USDC` or `@107`                | The name used by HyperCore for a Spot pair                                                                  |
+| HIP-3 symbol     | `dex:COIN`                           | A market on a HIP-3 perpetual DEX                                                                           |
+| Outcome asset    | `#10`                                | An outcome-market identifier                                                                                |
+| `szDecimals`     | `5`                                  | The allowed number of decimal places in order size                                                          |
+| `side`           | `buy` or `sell`                      | The side accepted by the SDK's order helpers                                                                |
+| `clientOrderId`  | `0x` plus 32 hex characters          | Your [custom order ID](https://siebly.io/reference/glossary#custom-order-id), called `cloid` by Hyperliquid |
+| `accountAddress` | `HYPERLIQUID_ACCOUNT_ADDRESS`        | The master account, subaccount, or vault whose state is queried                                             |
+| `vaultAddress`   | `HYPERLIQUID_VAULT_ADDRESS`          | Optional routing for actions signed on behalf of a vault or subaccount                                      |
+| `wsKey`          | `public`, `api`, or `user:<address>` | The [WebSocket key](https://siebly.io/reference/glossary#ws-key) included with every emitted event          |
 
 Perpetual sizes are quantities of the underlying asset. Spot sizes are quantities of the base asset. Prices, sizes, transfer amounts, and trigger prices are exact decimal strings in SDK requests.
 
@@ -519,6 +519,10 @@ Asset IDs differ across Mainnet and Testnet. Resolve them against the same netwo
 import { WebsocketClient } from '@siebly/hyperliquid-api';
 
 const client = new WebsocketClient();
+const prices = {};
+client.on('reconnected', () => {
+  for (const coin of Object.keys(prices)) delete prices[coin];
+});
 
 async function main() {
   client
@@ -540,8 +544,11 @@ async function main() {
 
   client.on('message', ({ channel, data, wsKey }) => {
     switch (channel) {
-      case 'allMids':
-        console.log('BTC midpoint:', wsKey, data.mids.BTC);
+      case 'fastAssetCtxs':
+        for (const [coin, ctx] of Object.entries(data)) {
+          prices[coin] = { ...prices[coin], ...ctx };
+        }
+        console.log('BTC midpoint:', wsKey, prices.BTC?.midPx);
         break;
       case 'l2Book':
         console.log('Best bid:', data.levels[0][0]);
@@ -564,7 +571,7 @@ async function main() {
 
   try {
     await client.subscribe([
-      { type: 'allMids' },
+      { type: 'fastAssetCtxs' },
       { type: 'l2Book', coin: 'BTC' },
       { type: 'trades', coin: 'BTC' },
       { type: 'candle', coin: 'BTC', interval: '1m' },
@@ -583,7 +590,7 @@ Register listeners before subscribing. Each incoming data message is emitted onc
 
 The promise returned by `subscribe()` resolves after the socket opens and the request is sent. It does not wait for the server acknowledgement, so do not use that promise alone as a stream-readiness signal.
 
-Some channels send an initial snapshot before later updates. `l2Book` sends a current book, while `allMids`, trades, and candles continue with new values. The SDK sends regular heartbeat pings to check connection health.
+Some channels send an initial snapshot before later updates. `fastAssetCtxs` sends a full snapshot, then only changed coins and fields: merge each coin into a cache. `midPx: null` means no book mid, and reconnects supply a fresh snapshot. `l2Book` sends a current book; trades and candles continue with new values. The upstream `allMids` WebSocket feed is deprecated; REST `getAllMids()` is unaffected. The SDK sends regular heartbeat pings to check connection health.
 
 `subscribe()` and `unsubscribe()` accept one topic or an array of topics. Equivalent topics are deduplicated by value. Listeners are independent of subscriptions: use `off('message', listener)` to remove a listener and `unsubscribe(topic)` to stop a stream. Call `client.closeAll()` when the application needs to close its WebSocket connections.
 
@@ -1204,31 +1211,31 @@ An order-command response acknowledges the action and reports its immediate stat
 
 ### Market and account information
 
-| Workflow | Representative methods |
-| --- | --- |
-| Perpetual markets | `getPerpMetadata()`, `getPerpAssetContexts()`, `getFundingHistory()`, `getPredictedFundingRates()` |
-| Spot markets | `getSpotMetadata()`, `getSpotAssetContexts()`, `getTokenDetails()` |
-| Books and trades | `getOrderBook()`, `getAllMids()`, `getCandles()`, `getRecentTrades()` |
-| Orders and fills | `getOpenOrders()`, `getFrontendOpenOrders()`, `getOrderStatus()`, `getOrderHistory()`, `getUserFills()` |
-| Account and risk | `getPerpAccountSummary()`, `getSpotBalances()`, `getPortfolio()`, `getUserFees()`, `getUserRateLimit()` |
-| HIP-3 perpetual DEXs | `getPerpDexs()`, `getPerpDexStatus()`, `getPerpDexLimits()`, `getAllPerpMetadata()` |
-| Outcome markets | `getOutcomeMetadata()`, `getSettledOutcome()` |
-| Vaults and staking | `getVaultDetails()`, `getVaultSummaries()`, `getStakingSummary()`, `getStakingDelegations()` |
-| Borrow and lend | `getAllBorrowLendReserveStates()`, `getBorrowLendReserveState()`, `getUserBorrowLendState()` |
-| Subaccounts and signers | `getSubAccounts()`, `getExtraAgents()`, `getMultiSigSigners()`, `getUserRole()` |
+| Workflow                | Representative methods                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| Perpetual markets       | `getPerpMetadata()`, `getPerpAssetContexts()`, `getFundingHistory()`, `getPredictedFundingRates()`      |
+| Spot markets            | `getSpotMetadata()`, `getSpotAssetContexts()`, `getTokenDetails()`                                      |
+| Books and trades        | `getOrderBook()`, `getAllMids()`, `getCandles()`, `getRecentTrades()`                                   |
+| Orders and fills        | `getOpenOrders()`, `getFrontendOpenOrders()`, `getOrderStatus()`, `getOrderHistory()`, `getUserFills()` |
+| Account and risk        | `getPerpAccountSummary()`, `getSpotBalances()`, `getPortfolio()`, `getUserFees()`, `getUserRateLimit()` |
+| HIP-3 perpetual DEXs    | `getPerpDexs()`, `getPerpDexStatus()`, `getPerpDexLimits()`, `getAllPerpMetadata()`                     |
+| Outcome markets         | `getOutcomeMetadata()`, `getSettledOutcome()`, `getOutcomeDeployerLimits()`, `submitUserOutcome()`      |
+| Vaults and staking      | `getVaultDetails()`, `getVaultSummaries()`, `getStakingSummary()`, `getStakingDelegations()`            |
+| Borrow and lend         | `getAllBorrowLendReserveStates()`, `getBorrowLendReserveState()`, `getUserBorrowLendState()`            |
+| Subaccounts and signers | `getSubAccounts()`, `getExtraAgents()`, `getMultiSigSigners()`, `getUserRole()`                         |
 
 ### Signed actions
 
-| Workflow | Representative methods |
-| --- | --- |
-| Orders | `submitOrder()`, `submitMarketOrder()`, `submitLimitOrder()`, `modifyOrder()`, `cancelOrders()` |
-| Position management | `submitMarketClose()`, `updateLeverage()`, `updateIsolatedMargin()`, `setIsolatedMarginLeverage()` |
-| TWAP and safety | `submitTwapOrder()`, `cancelTwapOrder()`, `setCancelAllAfter()` |
-| Transfers | `sendUsd()`, `sendSpotAsset()`, `sendAsset()`, `transferUsdBetweenSpotAndPerp()`, `withdrawUsd()` |
-| Subaccounts and vaults | `createSubAccount()`, `transferUsdToOrFromSubAccount()`, `createVault()`, `transferVaultFunds()` |
-| Staking | `depositIntoStaking()`, `withdrawFromStaking()`, `delegateOrUndelegateStake()`, `claimRewards()` |
-| Account configuration | `approveApiWallet()`, `setUserPortfolioMargin()`, `setUserAbstraction()`, `setUserDexAbstraction()` |
-| Advanced deployment | `deployPerp()`, `deploySpot()`, `submitUserOutcome()`, validator and multisig methods |
+| Workflow               | Representative methods                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| Orders                 | `submitOrder()`, `submitMarketOrder()`, `submitLimitOrder()`, `modifyOrder()`, `cancelOrders()`     |
+| Position management    | `submitMarketClose()`, `updateLeverage()`, `updateIsolatedMargin()`, `setIsolatedMarginLeverage()`  |
+| TWAP and safety        | `submitTwapOrder()`, `cancelTwapOrder()`, `setCancelAllAfter()`                                     |
+| Transfers              | `sendUsd()`, `sendSpotAsset()`, `sendAsset()`, `transferUsdBetweenSpotAndPerp()`, `withdrawUsd()`   |
+| Subaccounts and vaults | `createSubAccount()`, `transferUsdToOrFromSubAccount()`, `createVault()`, `transferVaultFunds()`    |
+| Staking                | `depositIntoStaking()`, `withdrawFromStaking()`, `delegateOrUndelegateStake()`, `claimRewards()`    |
+| Account configuration  | `approveApiWallet()`, `setUserPortfolioMargin()`, `setUserAbstraction()`, `setUserDexAbstraction()` |
+| Advanced deployment    | `deployPerp()`, `deploySpot()`, `submitUserOutcome()`, validator and multisig methods               |
 
 Use the focused [repository examples](../examples) and exported request types when moving beyond the workflows in this guide. Transfers, withdrawals, staking, account configuration, deployer operations, and multisig actions change funds or account settings, so confirm their current official requirements before using them.
 
@@ -1266,32 +1273,67 @@ const client = new RestClient({
 
 The signer still owns the nonce. A single API wallet used across several vaults or subaccounts shares one nonce set. Separate signers are easier to operate safely when those accounts trade concurrently.
 
-### Custom signers
+### Use a viem account, browser wallet or Privy/embedded wallet signer
 
-`privateKey` is the simplest server-side option. Applications that keep keys in another wallet system can pass a signer with `signTypedData` instead:
+Pass a viem local account or wallet client directly as `signer`; no adapter is needed.
+Install viem in your application yourself. The SDK has no viem dependency.
+Avoid viem **2.57.12–2.57.16**, which reject Hyperliquid's `HyperliquidTransaction:*`
+EIP-712 type names; use 2.57.11 or 2.57.17 and later.
 
-```javascript
+For a server-side local account:
+
+```ts
 import { RestClient } from '@siebly/hyperliquid-api';
+import { privateKeyToAccount } from 'viem/accounts';
 
-export function createHyperliquidClient(walletClient, walletAddress) {
-  return new RestClient({
-    accountAddress: walletAddress,
-    signer: {
-      address: walletAddress,
-      signTypedData: (domain, types, value) =>
-        walletClient.signTypedData({
-          account: walletAddress,
-          domain,
-          types,
-          primaryType: Object.keys(types)[0],
-          message: value,
-        }),
-    },
-  });
-}
+const key = process.env.HYPERLIQUID_PRIVATE_KEY;
+if (!key) throw new Error('Set HYPERLIQUID_PRIVATE_KEY.');
+const account = privateKeyToAccount(key as `0x${string}`);
+const client = new RestClient({ signer: account });
 ```
 
-The signer may expose `address` or `getAddress()`. The SDK handles Hyperliquid's two signature schemes and required MessagePack field ordering.
+For a browser wallet, create the wallet client with an account:
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+import { createWalletClient, custom } from 'viem';
+import { arbitrum } from 'viem/chains';
+
+// window.ethereum is supplied by the user's browser wallet.
+const provider = window.ethereum;
+if (!provider) throw new Error('Connect a browser wallet first.');
+const [address] = await provider.request({ method: 'eth_requestAccounts' });
+const walletClient = createWalletClient({
+  account: address,
+  chain: arbitrum,
+  transport: custom(provider),
+});
+const client = new RestClient({ signer: walletClient });
+```
+
+For a Privy-style embedded wallet (using the wallet returned by your provider):
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+import { createWalletClient, custom } from 'viem';
+import { arbitrum } from 'viem/chains';
+
+const provider = await embeddedWallet.getEthereumProvider();
+const walletClient = createWalletClient({
+  account: embeddedWallet.address as `0x${string}`,
+  chain: arbitrum,
+  transport: custom(provider),
+});
+const client = new RestClient({ signer: walletClient });
+```
+
+Wallet clients without an account fail at construction with a clear error.
+Ethers wallets and custom signers using `signTypedData(domain, types, value)`
+with `address` or `getAddress()` continue to work, as does `privateKey`.
+The SDK selects the primary EIP-712 type for every action and normalizes viem inputs
+once. The same inputs work in multisig `signers` arrays and `WebsocketAPIClient`.
+Use `accountAddress` with an API wallet to identify the master account; transfers,
+withdrawals, and other user-signed actions still require the account owner's signer.
 
 ## Recover account state after a reconnect
 
@@ -1406,9 +1448,9 @@ Here, `orderUpdates` uses `user:<address>` while `userFills` uses `public`, so e
 
 ## Choose Mainnet, Testnet, or custom API hosts
 
-| Network | REST API host | WebSocket host |
-| --- | --- | --- |
-| Mainnet | `https://api.hyperliquid.xyz` | `wss://api.hyperliquid.xyz/ws` |
+| Network | REST API host                         | WebSocket host                         |
+| ------- | ------------------------------------- | -------------------------------------- |
+| Mainnet | `https://api.hyperliquid.xyz`         | `wss://api.hyperliquid.xyz/ws`         |
 | Testnet | `https://api.hyperliquid-testnet.xyz` | `wss://api.hyperliquid-testnet.xyz/ws` |
 
 Mainnet is the default. Set `testnet: true` on every client that belongs to a Testnet workflow.
@@ -1721,14 +1763,14 @@ Builder approval is optional. Call `approveBuilderFee()` only from a client conf
 - **Use a dead-man switch.** Refresh `setCancelAllAfter()` from a monitored process when unattended resting orders need automatic cancellation.
 - **Recover after gaps.** Rebuild the affected balances, positions, orders, and fills after a reconnect.
 - **Respect current limits.** Hyperliquid applies IP, address, open-order, connection, subscription, and in-flight request limits. Check the current [rate-limit documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits).
-- **Keep keys server-side.** Browser use should be limited to public REST API calls and public-address WebSocket subscriptions.
+- **Keep raw keys server-side.** Browser apps can use a connected browser or embedded wallet client as the signer; never bundle a raw private key.
 - **Monitor the route.** Track latency, reconnect frequency, and egress IP when using a proxy or custom endpoint.
 
 ## Frequently asked questions
 
 ### Can I use the SDK with plain JavaScript?
 
-Yes. All examples in this guide are JavaScript. The package also includes TypeScript declarations.
+Yes. Examples use JavaScript unless marked TypeScript. The package also includes TypeScript declarations.
 
 ### Which client should I start with?
 

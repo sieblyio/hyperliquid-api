@@ -27,7 +27,9 @@ export interface WebsocketClientOptions {
   reconnectTimeout?: number;
   /** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
   requestTimeoutMs?: number;
-  requestOptions?: RestClientNetworkOptions;
+  /** REST metadata options; customFetchFn is forwarded to the internal REST client. */
+  requestOptions?: RestClientNetworkOptions &
+    Pick<RestClientOptions, 'customFetchFn'>;
   testnet?: boolean;
   webSocketConstructor?: WebSocketConstructor;
   wsUrl?: string;

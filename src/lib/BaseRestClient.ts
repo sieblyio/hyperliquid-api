@@ -1,6 +1,9 @@
 import axios, {
+  AxiosError,
+  AxiosHeaders,
   type AxiosInstance,
   type AxiosRequestConfig,
+  type AxiosResponse,
   isAxiosError,
 } from 'axios';
 
@@ -33,7 +36,11 @@ import {
   DEFAULT_REQUEST_HEADERS,
 } from './https-agent.js';
 import { normalizeAddresses } from './normalize-addresses.js';
-import { buildUserSignedAction } from './request-utils.js';
+import {
+  assertCustomFetchFnParamsSupported,
+  buildUserSignedAction,
+  sendCustomFetchFn,
+} from './request-utils.js';
 import { USER_SIGNED_ACTIONS } from './user-signed-actions.js';
 import { sanitizeObjectForWire } from './wire.js';
 
@@ -89,6 +96,10 @@ export abstract class BaseRestClient {
 
   protected readonly axios: AxiosInstance;
 
+  private readonly options: Pick<RestClientOptions, 'customFetchFn'>;
+
+  private readonly fetchTimeout: number;
+
   private builderApprovalPromise: Promise<void> | undefined;
 
   private builderApprovalState: BuilderApprovalState = 'unchecked';
@@ -112,10 +123,15 @@ export abstract class BaseRestClient {
       timeout: networkOptions.timeout ?? DEFAULT_REQUEST_TIMEOUT_MS,
     };
 
-    if (options.keepAlive !== false) {
+    this.options = { customFetchFn: options.customFetchFn };
+    if (
+      typeof this.options.customFetchFn !== 'function' &&
+      options.keepAlive !== false
+    ) {
       configureHttpsKeepAlive(requestConfig, options.keepAliveMsecs);
     }
 
+    this.fetchTimeout = requestConfig.timeout!;
     this.axios = axios.create(requestConfig);
     this.assetResolver = new AssetResolver(
       (request) => this.submitRawInfoRequest(request),
@@ -128,6 +144,9 @@ export abstract class BaseRestClient {
   }
 
   submitRawInfoRequest<T = InfoResponse>(request: object): Promise<T> {
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(request);
+    }
     return this.post<T>('/info', sanitizeObjectForWire({ ...request }));
   }
 
@@ -185,6 +204,9 @@ export abstract class BaseRestClient {
   }
 
   protected info<T>(type: string, params: object): Promise<T> {
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
+    }
     const fields = sanitizeObjectForWire({ ...params });
     delete fields.type;
     return this.submitRawInfoRequest<T>({ type, ...fields });
@@ -207,6 +229,9 @@ export abstract class BaseRestClient {
     definition: UserSignedActionDefinition,
     options: UserSignedRequestOptions = {},
   ): Promise<T> {
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
+    }
     return this.submitRawUserSignedAction<T>(
       buildUserSignedAction(type, params),
       definition,
@@ -224,8 +249,49 @@ export abstract class BaseRestClient {
   }
 
   protected async post<T>(path: string, body: unknown): Promise<T> {
+    // Keep caller/network/abort errors outside the Axios error conversion below,
+    // including errors from a custom fetcher that happen to be AxiosErrors.
+    let fetchResponse: AxiosResponse<T> | undefined;
+    if (typeof this.options.customFetchFn === 'function') {
+      const fetchFn = this.options.customFetchFn;
+      assertCustomFetchFnParamsSupported(body);
+      // Keep the exact transmitted payload in the Axios config exposed on HTTP errors.
+      const config = {
+        url: axios.getUri({ baseURL: this.baseUrl, url: path }),
+        method: 'post',
+        headers: new AxiosHeaders({
+          Accept: 'application/json, text/plain, */*',
+          ...DEFAULT_REQUEST_HEADERS,
+          'Content-Type':
+            body !== null && typeof body === 'object'
+              ? 'application/json'
+              : 'application/x-www-form-urlencoded',
+        }),
+        data:
+          typeof body === 'string'
+            ? body
+            : body == null
+              ? undefined
+              : JSON.stringify(body),
+        timeout: this.fetchTimeout,
+      };
+      const result = await sendCustomFetchFn(fetchFn, config);
+      fetchResponse = { ...result, config };
+    }
     try {
-      const response = await this.axios.post<T>(path, body);
+      const response = fetchResponse ?? (await this.axios.post<T>(path, body));
+
+      if (fetchResponse && (response.status < 200 || response.status >= 300)) {
+        throw new AxiosError(
+          `Request failed with status code ${response.status}`,
+          [AxiosError.ERR_BAD_REQUEST, AxiosError.ERR_BAD_RESPONSE][
+            Math.floor(response.status / 100) - 4
+          ],
+          response.config,
+          undefined,
+          response,
+        );
+      }
 
       if (isHyperliquidErrorResponse(response.data)) {
         const message =
@@ -272,6 +338,9 @@ export abstract class BaseRestClient {
     action: JsonObject,
     options: ActionSubmissionOptions,
   ): Promise<void> {
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(action);
+    }
     const { type } = action;
     if (typeof type !== 'string' || !TRADING_ACTIONS.has(type)) {
       return;
@@ -402,9 +471,7 @@ export abstract class BaseRestClient {
     if (!resolution.role) {
       return {
         address: resolution.accountAddress,
-        canAutoApprove:
-          this.actionBuilder.usesPrivateKeySigner() &&
-          resolution.accountAddress === resolution.signerAddress,
+        canAutoApprove: resolution.accountAddress === resolution.signerAddress,
       };
     }
 
@@ -412,7 +479,7 @@ export abstract class BaseRestClient {
     if (role.role === 'user') {
       return {
         address: resolution.accountAddress,
-        canAutoApprove: this.actionBuilder.usesPrivateKeySigner(),
+        canAutoApprove: true,
       };
     }
     if (role.role === 'agent') {

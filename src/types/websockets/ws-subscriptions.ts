@@ -71,8 +71,10 @@ export interface SacSubscription {
 }
 
 export type WebsocketSubscription =
+  /** Deprecated upstream; use fastAssetCtxs for live prices. REST getAllMids remains supported. */
   | { dex?: string; type: 'allMids' }
   | { dex?: string; type: 'assetCtxs' }
+  /** Spot messages arrive on activeSpotAssetCtx; perps arrive on activeAssetCtx. */
   | { coin: string; type: 'activeAssetCtx' }
   | { coin: string; user: string; type: 'activeAssetData' }
   | { type: 'allDexsAssetCtxs' }
@@ -84,9 +86,11 @@ export type WebsocketSubscription =
   | L2Subscription
   | {
       coin: string;
+      /** Lower latency, with 5 levels per side instead of the default 20. */
       fast?: boolean;
       mantissa?: 1 | 2 | 5 | null;
       nSigFigs?: 2 | 3 | 4 | 5 | null;
+      /** Messages omit nSigFigs/mantissa; use separate clients for multiple groupings of one coin. */
       type: 'l2Book';
     }
   | { user: string; type: 'notification' }
@@ -213,6 +217,11 @@ export interface OrderUpdateEvent {
   statusTimestamp: number;
 }
 
+/**
+ * Decoded full snapshot first (also after resubscription), then changed coins/fields only.
+ * Merge each coin's fields into a cache. Either field can be omitted in a diff;
+ * midPx: null means the book has no mid.
+ */
 export interface FastAssetCtxsEvent {
   [coin: string]: {
     markPx?: string;
