@@ -126,6 +126,9 @@ export class WebsocketClient extends BaseWebsocketClient<
           : { assetCacheTtlMs: options.assetCacheTtlMs }),
         ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
         ...(options.testnet === undefined ? {} : { testnet: options.testnet }),
+        ...(options.requestOptions?.customFetchFn === undefined
+          ? {}
+          : { customFetchFn: options.requestOptions.customFetchFn }),
       },
       options.requestOptions,
     );
@@ -163,6 +166,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Topics are cached before connecting and restored automatically after reconnect.
    * The promise confirms local sending; server acknowledgements emit 'response'.
    * Resolve display aliases explicitly with nameToCoin() when needed.
+   * Identical topics are merged; one unsubscribe removes the topic for all callers.
+   * Subscribe to activeAssetCtx for both perps and spot; spot messages arrive
+   * on activeSpotAssetCtx (which is not a subscription type).
+   * A rejected first subscribe still leaves the topic cached for automatic retries.
    */
   async subscribe(
     subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
@@ -175,7 +182,10 @@ export class WebsocketClient extends BaseWebsocketClient<
     );
   }
 
-  /** Remove cached topics independently of event listeners, including while disconnected. */
+  /**
+   * Remove cached topics independently of event listeners, including while disconnected.
+   * Identical topics are merged; one unsubscribe removes the topic for all callers.
+   */
   async unsubscribe(
     subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
   ): Promise<void> {
@@ -184,6 +194,15 @@ export class WebsocketClient extends BaseWebsocketClient<
       [...grouped].map(([wsKey, topics]) =>
         this.unsubscribeTopicsForWsKey(topics, wsKey),
       ),
+    );
+  }
+
+  /** Copy of cached topics to restore on reconnect; omit wsKey to include every connection. */
+  getActiveTopics(wsKey?: WsKey): readonly Readonly<WebsocketSubscription>[] {
+    const store = this.getWsStore();
+    const keys = wsKey === undefined ? store.getKeys() : [wsKey];
+    return keys.flatMap((key) =>
+      store.getTopics(key).map((topic) => ({ ...topic })),
     );
   }
 

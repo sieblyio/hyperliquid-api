@@ -10,6 +10,9 @@ import {
   marketLimitPrice,
   normalizeUserRequest,
   positiveDecimal,
+  validateCloid,
+  validateDestination,
+  validatePrice,
 } from './lib/request-utils.js';
 import { USER_SIGNED_ACTIONS } from './lib/user-signed-actions.js';
 import type {
@@ -168,13 +171,14 @@ export class RestClient extends BaseRestClient {
     networkOptions: RestClientNetworkOptions = {},
   ) {
     super(
-      options.baseUrl ??
+      options.baseUrl?.trim() ||
         (options.testnet === true ? TESTNET_API_URL : MAINNET_API_URL),
       options,
       networkOptions,
     );
   }
 
+  /** Resolve metadata, including delisted markets; resolution does not imply tradability. */
   resolveAsset(identifier: AssetIdentifier): Promise<ResolvedAsset> {
     return this.assetResolver.resolve(identifier);
   }
@@ -195,7 +199,8 @@ export class RestClient extends BaseRestClient {
    * Mid prices for all coins (`allMids`).
    *
    * An empty book falls back to the last trade price. Spot mids are included
-   * only when `dex` is omitted or empty.
+   * only when `dex` is omitted or empty. HIP-3 mids require that DEX name in `dex`.
+   * Outcome sides appear under `#<10 * outcome + side>` coin names.
    */
   getAllMids(params: { dex?: string } = {}): Promise<AllMidsResponse> {
     return this.info('allMids', params);
@@ -224,7 +229,7 @@ export class RestClient extends BaseRestClient {
    * Metadata for every perp DEX (`allPerpMetas`).
    *
    * Each entry is one DEX: universe, margin tables, and collateral token.
-   * Index 0 is the default perp DEX.
+   * Index 0 is the default perp DEX. Entry i belongs to getPerpDexs()[i].
    */
   getAllPerpMetadata(): Promise<PerpMeta[]> {
     return this.info('allPerpMetas', {});
@@ -260,8 +265,10 @@ export class RestClient extends BaseRestClient {
   /**
    * Candle snapshot (`candleSnapshot`).
    *
-   * Only the most recent 5000 candles are available. HIP-3 coins use a
-   * `dex:COIN` name.
+   * Returns up to 5000 newest bars in the requested range, oldest first.
+   * Retention is roughly the latest 5000 bars per interval; an additional older
+   * page can be available. Page backwards with endTime = page[0].t - 1 until
+   * a short or empty page. HIP-3 coins use `dex:COIN`; outcomes use `#<encoding>`.
    */
   async getCandles(params: GetCandlesRequest): Promise<Candle[]> {
     return this.info('candleSnapshot', {
@@ -274,7 +281,8 @@ export class RestClient extends BaseRestClient {
    *
    * `assetPositions[].position.szi` is signed: positive is long, negative is short.
    * Under unified account or portfolio margin, use spot balances for the
-   * trading account balance across spot and perps.
+   * trading account balance across spot and perps. HIP-3 positions require
+   * the DEX name in `dex`; omitted means the default perp DEX.
    */
   getPerpAccountSummary(
     params: AccountDexRequest = {},
@@ -329,6 +337,7 @@ export class RestClient extends BaseRestClient {
   /**
    * Open orders with trigger and reduce-only fields (`frontendOpenOrders`).
    *
+   * HIP-3 orders require that DEX name in `dex`; omitted means the default perp DEX.
    * Spot orders are included only for the first perp DEX.
    */
   getFrontendOpenOrders(
@@ -360,7 +369,10 @@ export class RestClient extends BaseRestClient {
   /**
    * Recent historical orders (`historicalOrders`).
    *
-   * Returns at most 2000 orders. `status` uses the same values as `getOrderStatus()`.
+   * Returns at most 2000 status-change rows, newest first. An order can appear
+   * several times; the first row for an oid is its latest status. There is no
+   * time-range option; retain your own history to extend this window.
+   * `status` uses the same values as `getOrderStatus()`.
    */
   getOrderHistory(params: AccountRequest = {}): Promise<HistoricalOrder[]> {
     return this.accountInfo('historicalOrders', params);
@@ -375,14 +387,17 @@ export class RestClient extends BaseRestClient {
    *
    * At most 20 levels per side. `nSigFigs` aggregates prices. `mantissa` is
    * only valid when `nSigFigs` is 5.
+   * @throws RangeError for unknown or incorrectly cased coins, or a missing book.
    */
-  async getOrderBook(
-    params: GetOrderBookRequest,
-  ): Promise<OrderBookResponse | null> {
-    return this.info('l2Book', {
+  async getOrderBook(params: GetOrderBookRequest): Promise<OrderBookResponse> {
+    const book = await this.info<OrderBookResponse | null>('l2Book', {
       ...params,
       coin: await this.nameToCoin(params.coin),
     });
+    if (book === null) {
+      throw new RangeError(`No order book exists for "${params.coin}".`);
+    }
+    return book;
   }
 
   getLeadingVaults(params: AccountRequest = {}): Promise<LeadingVault[]> {
@@ -439,6 +454,7 @@ export class RestClient extends BaseRestClient {
   /**
    * Open orders (`openOrders`).
    *
+   * HIP-3 orders require that DEX name in `dex`; omitted means the default perp DEX.
    * Spot orders are included only for the first perp DEX. `side` `"B"` is bid
    * and `"A"` is ask.
    */
@@ -448,12 +464,26 @@ export class RestClient extends BaseRestClient {
 
   /**
    * Order status by order id or client order id (`orderStatus`).
+   * Decimal-digit strings are converted to safe integers; cloids use 0x plus
+   * 32 hex characters. Invalid or unsafe IDs throw RangeError before the request.
    *
    * `status: "unknownOid"` means the order was not found. Otherwise
    * `status` is `"order"` and `order.status` is the order state.
    */
   getOrderStatus(params: GetOrderStatusRequest): Promise<OrderStatusResponse> {
-    return this.accountInfo('orderStatus', params);
+    const oid =
+      typeof params.oid === 'string' && /^\d+$/.test(params.oid)
+        ? Number(params.oid)
+        : params.oid;
+    if (
+      !(typeof oid === 'number' && Number.isSafeInteger(oid) && oid >= 0) &&
+      !(typeof oid === 'string' && /^0x[0-9a-fA-F]{32}$/.test(oid))
+    ) {
+      throw new RangeError(
+        'oid must be a non-negative safe integer, a decimal-digit string representing one, or a 0x-prefixed 32-hex-character cloid.',
+      );
+    }
+    return this.accountInfo('orderStatus', { ...params, oid });
   }
 
   /**
@@ -566,7 +596,7 @@ export class RestClient extends BaseRestClient {
    *
    * Only the first perp DEX is supported. Each entry is `[coin, venues]`,
    * and each venue is `[venue, quote]`. `quote` is `null` when that venue
-   * has no predicted rate.
+   * has no predicted rate. Delisted coins are included.
    */
   getPredictedFundingRates(): Promise<PredictedFunding[]> {
     return this.info('predictedFundings', {});
@@ -598,6 +628,11 @@ export class RestClient extends BaseRestClient {
     return this.info('settledOutcome', params);
   }
 
+  /**
+   * Returns perp and spot balances side by side, without querying the account mode.
+   * Under unified account or portfolio margin, spot holds the trading balance
+   * across both. Use getUserAbstraction() to interpret the account mode.
+   */
   async getBalances(
     params: AccountDexRequest = {},
   ): Promise<AccountBalancesResponse> {
@@ -617,7 +652,7 @@ export class RestClient extends BaseRestClient {
    * Spot token balances (`spotClearinghouseState`).
    *
    * Under unified account or portfolio margin, this is the trading-account
-   * balance across spot and perps.
+   * balance across spot and perps. Portfolio margin can report negative total/hold.
    */
   getSpotBalances(params: AccountRequest = {}): Promise<SpotBalancesResponse> {
     return this.accountInfo('spotClearinghouseState', params);
@@ -644,6 +679,7 @@ export class RestClient extends BaseRestClient {
    *
    * The tuple is `[meta, contexts]`. Contexts include mark price, volume,
    * and supply. `midPx` is `null` when there is no mid.
+   * Outcome sides appear under `#<10 * outcome + side>` coin names.
    */
   getSpotAssetContexts(): Promise<SpotMetaAndAssetContexts> {
     return this.info('spotMetaAndAssetCtxs', {});
@@ -749,6 +785,9 @@ export class RestClient extends BaseRestClient {
    *
    * `startTime` is inclusive, in milliseconds. `endTime` defaults to now.
    * Read `delta.type` to see which delta fields are set.
+   * Pages contain up to 2000 rows, oldest first from startTime. The exchange
+   * documents startTime as required. If omitted, observed responses contain
+   * the newest 2000 rows in reverse order; do not page by their last time.
    */
   getUserNonFundingLedgerUpdates(
     params: GetUserNonFundingLedgerUpdatesRequest = {},
@@ -798,7 +837,9 @@ export class RestClient extends BaseRestClient {
   }
 
   /**
-   * Vault equity for this user (`userVaultEquities`).
+   * One row per vault for this user (`userVaultEquities`). Equity is a decimal
+   * string; lockedUntilTimestamp is the withdrawal unlock time in milliseconds
+   * (the same value as vaultDetails.followerState.lockupUntil).
    */
   getUserVaultDeposits(
     params: AccountRequest = {},
@@ -845,7 +886,8 @@ export class RestClient extends BaseRestClient {
    * Place one or more orders (`order`).
    *
    * Each status is `resting`, `filled`, or `error`. The request can succeed
-   * while an individual order is rejected.
+   * while an individual order is rejected. Statuses usually has one entry per
+   * order; a pre-validation error can return a single entry for the entire batch.
    */
   async submitOrder(
     params: SubmitOrderRequest,
@@ -867,6 +909,8 @@ export class RestClient extends BaseRestClient {
     params: SubmitMarketOrderRequest,
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse<OrderResponseData>> {
+    if (params.clientOrderId !== undefined)
+      validateCloid(params.clientOrderId, 'clientOrderId');
     const maxSlippage = params.maxSlippage ?? DEFAULT_MARKET_ORDER_SLIPPAGE;
     if (!Number.isFinite(maxSlippage) || maxSlippage < 0 || maxSlippage >= 1) {
       throw new RangeError('maxSlippage must be at least 0 and less than 1.');
@@ -880,6 +924,7 @@ export class RestClient extends BaseRestClient {
       );
     }
 
+    if (params.price !== undefined) validatePrice(params.price, 'price', asset);
     const dex = hip3Dex(asset.canonicalName);
     const mid =
       params.price ??
@@ -960,29 +1005,37 @@ export class RestClient extends BaseRestClient {
   /**
    * Place a limit order (`order`).
    *
-   * `postOnly` sends ALO. `timeInForce: "IOC"` sends IOC. Otherwise the order is GTC.
+   * `postOnly` sends ALO. `timeInForce: "IOC"` or "Ioc" sends IOC; "GTC" and
+   * "Gtc" send GTC. Prices violating known asset precision throw RangeError
+   * before signing; prices are never rounded.
    */
   async submitLimitOrder(
     params: SubmitLimitOrderRequest,
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse<OrderResponseData>> {
+    if (params.clientOrderId !== undefined)
+      validateCloid(params.clientOrderId, 'clientOrderId');
+    positiveDecimal(params.price, 'price');
+    positiveDecimal(params.size, 'size');
+    const asset = await this.resolveAsset(params.symbol);
+    const price = validatePrice(params.price, 'price', asset);
     return this.submitOrder(
       {
         orders: [
           {
-            a: params.symbol,
+            a: asset.assetId,
             b: params.side === 'buy',
             ...(params.clientOrderId === undefined
               ? {}
               : { c: params.clientOrderId }),
-            p: positiveDecimal(params.price, 'price'),
+            p: price,
             r: params.reduceOnly ?? false,
             s: positiveDecimal(params.size, 'size'),
             t: {
               limit: {
                 tif: params.postOnly
                   ? 'Alo'
-                  : params.timeInForce === 'IOC'
+                  : params.timeInForce?.toUpperCase() === 'IOC'
                     ? 'Ioc'
                     : 'Gtc',
               },
@@ -1018,7 +1071,8 @@ export class RestClient extends BaseRestClient {
    * Modify multiple resting orders (`batchModify`).
    *
    * Statuses match `submitOrder()`. `alwaysPlace` has the same meaning as
-   * on `modifyOrder()`.
+   * on `modifyOrder()`. A pre-validation error can return a single status for
+   * the entire batch, rather than one per order. oid is a number or a cloid.
    */
   async modifyOrders(
     params: ModifyOrdersRequest,
@@ -1164,6 +1218,11 @@ export class RestClient extends BaseRestClient {
     params: { time?: number } = {},
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse> {
+    if (params.time !== undefined && params.time < Date.now() + 5000) {
+      throw new RangeError(
+        'time must be at least 5000 milliseconds in the future.',
+      );
+    }
     return this.l1('scheduleCancel', params, options);
   }
 
@@ -1184,6 +1243,7 @@ export class RestClient extends BaseRestClient {
    * Approve the configured builder fee (`approveBuilderFee`).
    *
    * `maxFeeRate` is a percent string such as `"0.001%"`.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   async approveBuilderFee(
     options: UserSignedRequestOptions = {},
@@ -1210,6 +1270,7 @@ export class RestClient extends BaseRestClient {
    * An account can have one unnamed agent and up to three named agents.
    * Append `valid_until {timestamp}` to the name to set an expiration,
    * at most 180 days ahead.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   approveApiWallet(
     params: ApproveApiWalletRequest,
@@ -1230,14 +1291,17 @@ export class RestClient extends BaseRestClient {
    * Send USDC to another address on HyperCore (`usdSend`).
    *
    * This does not touch the EVM bridge. `expiresAfter` is not supported.
+   * Ledger rows can be internalTransfer or send with both DEX names empty.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   sendUsd(
     params: SendUsdRequest,
     options: UserSignedRequestOptions = {},
   ): Promise<ExchangeResponse> {
+    validateDestination(params.destination);
     return this.userSigned(
       'usdSend',
-      { ...params, amount: decimalToWire(params.amount), time: 0 },
+      { ...params, amount: positiveDecimal(params.amount, 'amount'), time: 0 },
       USER_SIGNED_ACTIONS.usdSend,
       options,
     );
@@ -1247,14 +1311,17 @@ export class RestClient extends BaseRestClient {
    * Send a spot token to another address on HyperCore (`spotSend`).
    *
    * This does not touch the EVM bridge. `token` is `name:tokenId`.
+   * Ledger rows can be spotTransfer or send with both DEX names "spot".
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   sendSpotAsset(
     params: SendSpotAssetRequest,
     options: UserSignedRequestOptions = {},
   ): Promise<ExchangeResponse> {
+    validateDestination(params.destination);
     return this.userSigned(
       'spotSend',
-      { ...params, amount: decimalToWire(params.amount), time: 0 },
+      { ...params, amount: positiveDecimal(params.amount, 'amount'), time: 0 },
       USER_SIGNED_ACTIONS.spotSend,
       options,
     );
@@ -1262,14 +1329,17 @@ export class RestClient extends BaseRestClient {
 
   /**
    * Start a USDC withdrawal to the bridge (`withdraw3`).
+   * The ledger row is withdraw and does not include the destination.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   withdrawUsd(
     params: WithdrawUsdRequest,
     options: UserSignedRequestOptions = {},
   ): Promise<ExchangeResponse> {
+    validateDestination(params.destination);
     return this.userSigned(
       'withdraw3',
-      { ...params, amount: decimalToWire(params.amount), time: 0 },
+      { ...params, amount: positiveDecimal(params.amount, 'amount'), time: 0 },
       USER_SIGNED_ACTIONS.withdraw,
       options,
     );
@@ -1278,7 +1348,8 @@ export class RestClient extends BaseRestClient {
   /**
    * Move USDC between spot and perp (`usdClassTransfer`).
    *
-   * `toPerp: true` sends spot to perp.
+   * `toPerp: true` sends spot to perp. For API wallets, use sendAssetFromApiWallet().
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   transferUsdBetweenSpotAndPerp(
     params: TransferUsdBetweenSpotAndPerpRequest,
@@ -1297,16 +1368,19 @@ export class RestClient extends BaseRestClient {
    *
    * Use `""` for the default USDC perp DEX and `"spot"` for spot.
    * Only the collateral token can move to or from a perp DEX.
+   * For API wallets, use sendAssetFromApiWallet().
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   sendAsset(
     params: SendAssetRequest,
     options: UserSignedRequestOptions = {},
   ): Promise<ExchangeResponse> {
+    validateDestination(params.destination);
     return this.userSigned(
       'sendAsset',
       {
         ...params,
-        amount: decimalToWire(params.amount),
+        amount: positiveDecimal(params.amount, 'amount'),
         fromSubAccount: params.fromSubAccount ?? '',
       },
       USER_SIGNED_ACTIONS.sendAsset,
@@ -1318,6 +1392,7 @@ export class RestClient extends BaseRestClient {
    * Send tokens from Core to EVM with calldata (`sendToEvmWithData`).
    *
    * The linked contract must implement `coreReceiveWithData`.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   sendToEvmWithData(
     params: SendToEvmWithDataRequest,
@@ -1356,6 +1431,7 @@ export class RestClient extends BaseRestClient {
    * Move native token from spot into staking (`cDeposit`).
    *
    * `wei` is the amount in wei.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   depositIntoStaking(
     params: { wei: number },
@@ -1373,6 +1449,7 @@ export class RestClient extends BaseRestClient {
    * Move native token from staking back to spot (`cWithdraw`).
    *
    * The transfer waits in a 7-day unstaking queue.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   withdrawFromStaking(
     params: { wei: number },
@@ -1390,6 +1467,7 @@ export class RestClient extends BaseRestClient {
    * Delegate or undelegate stake to a validator (`tokenDelegate`).
    *
    * A delegation to one validator locks for 1 day.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   delegateOrUndelegateStake(
     params: DelegateOrUndelegateStakeRequest,
@@ -1403,6 +1481,9 @@ export class RestClient extends BaseRestClient {
     );
   }
 
+  /**
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
+   */
   convertToMultiSigUser(
     params: ConvertToMultiSigUserRequest,
     options: UserSignedRequestOptions = {},
@@ -1426,6 +1507,9 @@ export class RestClient extends BaseRestClient {
     );
   }
 
+  /**
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
+   */
   linkStakingAccount(
     params: LinkStakingAccountRequest,
     options: UserSignedRequestOptions = {},
@@ -1438,6 +1522,9 @@ export class RestClient extends BaseRestClient {
     );
   }
 
+  /**
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
+   */
   disableStakingTradingLink(
     params: { tradingUser: string },
     options: UserSignedRequestOptions = {},
@@ -1450,6 +1537,9 @@ export class RestClient extends BaseRestClient {
     );
   }
 
+  /**
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
+   */
   setUserPortfolioMargin(
     params: UserToggleRequest,
     options: UserSignedRequestOptions = {},
@@ -1466,6 +1556,8 @@ export class RestClient extends BaseRestClient {
    * Set account abstraction (`userSetAbstraction`).
    *
    * `abstraction` is `"disabled"`, `"unifiedAccount"`, or `"portfolioMargin"`.
+   * `user` is required; it is not filled from the signer or accountAddress.
+   * Requires the account owner's signer; accountAddress does not authorize an API wallet.
    */
   setUserAbstraction(
     params: SetUserAbstractionRequest,
@@ -1663,6 +1755,7 @@ export class RestClient extends BaseRestClient {
     );
   }
 
+  /** Transfer USDC in integer micro-units: 1 USDC = 1_000_000 usd. */
   transferUsdToOrFromSubAccount(
     params: TransferUsdToOrFromSubAccountRequest,
     options: L1RequestOptions = {},
