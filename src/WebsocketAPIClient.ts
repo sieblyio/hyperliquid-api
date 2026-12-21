@@ -18,7 +18,18 @@ export class WebsocketAPIClient extends RestClient {
     logger: Logger = DefaultLogger,
   ) {
     super(options);
-    this.wsClient = new WebsocketClient(options, logger);
+    this.wsClient = new WebsocketClient(
+      options.customFetchFn === undefined
+        ? options
+        : {
+            ...options,
+            requestOptions: {
+              ...options.requestOptions,
+              customFetchFn: options.customFetchFn,
+            },
+          },
+      logger,
+    );
   }
 
   getWSClient(): WebsocketClient {

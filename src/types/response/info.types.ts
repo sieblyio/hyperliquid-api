@@ -83,6 +83,7 @@ export type UserRoleResponse =
   | { role: 'subAccount'; data: { master: string } };
 
 export interface OrderBookLevel {
+  /** Number of orders at this price level. */
   n: number;
   px: string;
   sz: string;
@@ -92,6 +93,7 @@ export interface OrderBookResponse {
   coin: string;
   fast?: true;
   levels: [OrderBookLevel[], OrderBookLevel[]];
+  /** Present only when nSigFigs is set; not necessarily the gap between grouped levels. */
   spread?: string;
   time: number;
 }
@@ -124,6 +126,7 @@ export interface Candle {
 }
 
 export interface OpenOrder {
+  /** Client order ID: 0x followed by 32 hex characters (128 bits). */
   cloid?: string | null;
   coin: string;
   limitPx: string;
@@ -138,13 +141,16 @@ export interface OpenOrder {
 export interface SpotBalance {
   coin: string;
   entryNtl: string;
+  /** Decimal string; can be negative under portfolio margin. */
   hold: string;
   token: number;
+  /** Decimal string; can be negative under portfolio margin. */
   total: string;
 }
 
 export interface SpotBalancesResponse {
   balances: SpotBalance[];
+  /** Available token amounts after maintenance requirements, keyed by spot token index. */
   tokenToAvailableAfterMaintenance?: Array<[token: number, available: string]>;
 }
 
@@ -230,6 +236,7 @@ export interface UserFill {
 
 export interface FrontendOpenOrder {
   children?: FrontendOpenOrder[];
+  /** Client order ID: 0x followed by 32 hex characters (128 bits). */
   cloid?: string | null;
   coin: string;
   isPositionTpsl: boolean;
@@ -248,39 +255,71 @@ export interface FrontendOpenOrder {
 }
 
 export type OrderState =
+  /** Rejected due to post-only immediate match */
   | 'badAloPxRejected'
+  /** Rejected due to invalid TP/SL price */
   | 'badTriggerPxRejected'
+  /** Canceled by user */
   | 'canceled'
+  /** Canceled due to asset delisting */
   | 'delistedCanceled'
+  /** Filled */
   | 'filled'
+  /** Rejected due to insufficient spot balance */
   | 'insufficientSpotBalanceRejected'
-  /** Returned by Hyperliquid, not yet in their docs. */
+  /** Returned by Hyperliquid; not described in the official order-status table. */
   | 'insufficientWeiCanceled'
+  /** Returned by Hyperliquid; not described in the official order-status table. */
   | 'internalCancel'
+  /** Rejected due to IOC not able to match */
   | 'iocCancelRejected'
+  /** Canceled due to liquidation */
   | 'liquidatedCanceled'
+  /** Canceled because insufficient margin to fill */
   | 'marginCanceled'
+  /** Rejected due to lack of liquidity for market order */
   | 'marketOrderNoLiquidityRejected'
+  /** Rejected due to order notional below minimum */
   | 'minTradeNtlRejected'
+  /** Placed successfully */
   | 'open'
+  /** Canceled due to order being too aggressive when open interest was at cap */
   | 'openInterestCapCanceled'
+  /** Rejected due to open interest cap */
   | 'openInterestIncreaseRejected'
+  /** Rejected due to price too far from oracle */
   | 'oracleRejected'
+  /** Returned by Hyperliquid; not described in the official order-status table. */
   | 'outcomeSettledCanceled'
+  /** Rejected due to insufficient margin */
   | 'perpMarginRejected'
+  /** Rejected due to exceeding margin tier limit at current leverage */
   | 'perpMaxPositionRejected'
+  /** Rejected due to open interest cap */
   | 'positionFlipAtOpenInterestCapRejected'
+  /** Rejected due to open interest cap */
   | 'positionIncreaseAtOpenInterestCapRejected'
+  /** Canceled reduced-only order that does not reduce position */
   | 'reduceOnlyCanceled'
+  /** Rejected due to reduce only */
   | 'reduceOnlyRejected'
+  /** Rejected at time of placement */
   | 'rejected'
+  /** API only. Canceled due to exceeding scheduled cancel deadline (dead man's switch) */
   | 'scheduledCancel'
+  /** Canceled due to self-trade prevention */
   | 'selfTradeCanceled'
+  /** TP/SL only. Canceled due to sibling ordering being filled */
   | 'siblingFilledCanceled'
+  /** Rejected due to invalid tick price */
   | 'tickRejected'
+  /** Rejected due to price too aggressive at open interest cap */
   | 'tooAggressiveAtOpenInterestCapRejected'
+  /** Returned by Hyperliquid; not described in the official order-status table. */
   | 'tooManyOpenOrdersRejected'
+  /** Trigger order triggered */
   | 'triggered'
+  /** Vaults only. Canceled due to a user's withdrawal from vault */
   | 'vaultWithdrawalCanceled';
 
 export interface OrderStatusDetails {
@@ -429,7 +468,10 @@ export interface VaultSummary {
 }
 
 export interface UserVaultDeposit {
+  /** Vault equity in decimal units. */
   equity: string;
+  /** Withdrawal unlock time in milliseconds; matches followerState.lockupUntil. */
+  lockedUntilTimestamp: number;
   vaultAddress: string;
 }
 
@@ -572,7 +614,9 @@ export interface StakingReward {
 }
 
 export type UserAbstraction =
+  /** Default mode for addresses that have not explicitly selected an abstraction. */
   | 'default'
+  /** Discontinued DEX abstraction mode; prefer unifiedAccount or portfolioMargin. */
   | 'dexAbstraction'
   | 'disabled'
   | 'portfolioMargin'
@@ -620,6 +664,7 @@ export type BorrowLendReserveEntry = [
 export interface PerpAsset {
   deployerFeeScale?: string;
   growthMode?: 'enabled';
+  /** Delisted markets remain in universe and can still resolve; they have no mid or open interest. */
   isDelisted?: boolean;
   lastFeeScaleChangeTime?: string;
   /**
@@ -646,6 +691,7 @@ export interface PerpMarginTable {
 }
 
 export interface PerpMeta {
+  /** Spot token index of this DEX's collateral; look up in getSpotMetadata().tokens. */
   collateralToken: number;
   marginTables: Array<[id: number, table: PerpMarginTable]>;
   universe: PerpAsset[];
@@ -770,6 +816,10 @@ export type UserNonFundingLedgerDelta =
       user: string;
     }
   | { amount: string; token: string; type: 'deployGasAuction' | 'spotGenesis' }
+  /** Observed in public non-funding ledgers. */
+  | { type: 'gossipPriorityGasAuction'; token: string; amount: string }
+  /** Observed in public non-funding ledgers. */
+  | { type: 'accountActivationGas'; token: string; amount: string }
   | {
       amount: string;
       isDeposit: boolean;
@@ -797,8 +847,11 @@ export interface UserNonFundingLedgerUpdate {
 }
 
 export interface PredictedFundingQuote {
+  /** Venue funding interval in hours; can be absent, so do not assume 1. */
   fundingIntervalHours?: number;
+  /** Decimal rate per venue interval, not necessarily hourly. Divide by the known interval to compare. */
   fundingRate: string;
+  /** Milliseconds; observed HlPerp values mark the current hour boundary. Zero means none. */
   nextFundingTime: number;
 }
 
@@ -992,13 +1045,16 @@ export interface SettledOutcomeQuestion {
   description: string;
   name: string;
   question: {
+    /** Settled question identifier shared by its outcomes, not a settlement timestamp. */
     settled: number;
   };
 }
 
 export interface SettledOutcome {
+  /** Exchange-provided settlement details. */
   details: string;
   question?: SettledOutcomeQuestion;
+  /** Quote tokens per Yes share at settlement; No converts to 1 minus this value. */
   settleFraction: string;
   spec: Outcome;
 }
@@ -1058,6 +1114,7 @@ export type OutcomeGovernanceAction =
       settleOutcome: {
         details: string;
         outcome: number;
+        /** Quote tokens per Yes share at settlement; No converts to 1 minus this value. */
         settleFraction: string;
       };
     }
@@ -1076,6 +1133,7 @@ export type OutcomeGovernanceAction =
           details: string;
           nameAndDescription: [string, string];
           outcome: number;
+          /** Quote tokens per Yes share at settlement; No converts to 1 minus this value. */
           settleFraction: string;
           sideNames: [string, string];
         }>;
