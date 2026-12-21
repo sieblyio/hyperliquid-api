@@ -1205,7 +1205,21 @@ export class RestClient extends BaseRestClient {
     params: SubmitTrailingStopRequest,
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse<TrailingStopResponseData>> {
-    return this.l1('trailingStop', params, options);
+    const { activationPx, retracement, sz } = params;
+    return this.l1(
+      'trailingStop',
+      {
+        ...params,
+        activationPx:
+          activationPx == null ? activationPx : decimalToWire(activationPx),
+        retracement:
+          retracement && 'px' in retracement && retracement.px !== undefined
+            ? { ...retracement, px: decimalToWire(retracement.px) }
+            : retracement,
+        sz: sz === undefined ? sz : decimalToWire(sz),
+      },
+      options,
+    );
   }
 
   /**
