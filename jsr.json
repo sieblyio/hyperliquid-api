@@ -5,12 +5,11 @@
   "exports": "./src/index.ts",
   "imports": {
     "@msgpack/msgpack": "npm:@msgpack/msgpack@^3.1.2",
-    "axios": "npm:axios@1.20.0",
+    "axios": "npm:axios@1.21.1",
     "ethers": "npm:ethers@^6.16.0",
     "events/events.js": "npm:events@3.3.0/events.js",
     "fflate": "npm:fflate@^0.8.2",
-    "isomorphic-ws": "npm:isomorphic-ws@^5.0.0",
-    "ws": "npm:ws@8.21.0"
+    "isomorphic-ws": "npm:isomorphic-ws@5.0.0"
   },
   "publish": {
     "include": [

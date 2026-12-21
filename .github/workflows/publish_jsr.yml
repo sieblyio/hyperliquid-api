@@ -38,21 +38,88 @@ jobs:
           TAG="${RELEASE_TAG#v}"
           [[ "$PKG_VERSION" == "$TAG" ]] || { echo "Tag v$TAG != package.json $PKG_VERSION"; exit 1; }
 
-      - name: Sync jsr.json version from package.json
+      - name: Sync jsr.json version and imports from package.json
         run: |
           node <<'NODE'
-          const { readFileSync, writeFileSync } = require('node:fs');
+          const { readdirSync, readFileSync, writeFileSync } = require('node:fs');
+          const { join } = require('node:path');
 
-          const pkgVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
-          const jsrConfig = JSON.parse(readFileSync('jsr.json', 'utf8'));
+          const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+          const pkg = readJson('package.json');
+          const jsrConfig = readJson('jsr.json');
+          const declared = {
+            ...(pkg.peerDependencies || {}),
+            ...(pkg.dependencies || {}),
+          };
 
-          if (jsrConfig.version !== pkgVersion) {
-            console.log(`Updating jsr.json version from ${jsrConfig.version} to ${pkgVersion}`);
-            jsrConfig.version = pkgVersion;
-            writeFileSync('jsr.json', JSON.stringify(jsrConfig, null, 2) + '\n');
+          // Version: always publish the package.json version.
+          if (jsrConfig.version !== pkg.version) {
+            console.log(`Updating jsr.json version from ${jsrConfig.version} to ${pkg.version}`);
+            jsrConfig.version = pkg.version;
           } else {
-            console.log(`jsr.json version already ${pkgVersion}`);
+            console.log(`jsr.json version already ${pkg.version}`);
           }
+
+          // Imports: map every bare specifier used in src/ to a versioned npm: specifier,
+          // taking the range from package.json so dependency bumps cannot drift.
+          const sourceFiles = [];
+          const walk = (dir) => {
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+              const path = join(dir, entry.name);
+              if (entry.isDirectory()) walk(path);
+              else if (/\.[cm]?tsx?$/.test(entry.name)) sourceFiles.push(path);
+            }
+          };
+          walk('src');
+
+          const specifierPattern =
+            /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
+          const bareSpecifiers = new Set();
+          for (const file of sourceFiles) {
+            for (const match of readFileSync(file, 'utf8').matchAll(specifierPattern)) {
+              const specifier = match[1];
+              if (/^[./#]/.test(specifier)) continue;
+              if (/^(node|npm|jsr|data|bun|https?):/.test(specifier)) continue;
+              bareSpecifiers.add(specifier);
+            }
+          }
+
+          const packageNameOf = (specifier) => {
+            const parts = specifier.split('/');
+            return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+          };
+
+          const imports = {};
+          let failed = false;
+          for (const specifier of [...bareSpecifiers].sort()) {
+            const name = packageNameOf(specifier);
+            const range = declared[name];
+            if (!range) {
+              console.error(`No dependency or peer dependency "${name}" in package.json for import "${specifier}"`);
+              failed = true;
+              continue;
+            }
+            const subPath = specifier.slice(name.length);
+            imports[specifier] = `npm:${name}@${range}${subPath}`;
+          }
+          if (failed) process.exit(1);
+
+          const before = JSON.stringify(jsrConfig.imports || {});
+          const after = JSON.stringify(imports);
+          if (before !== after) {
+            console.log('Updating jsr.json imports:');
+            for (const key of new Set([...Object.keys(jsrConfig.imports || {}), ...Object.keys(imports)])) {
+              const oldValue = (jsrConfig.imports || {})[key];
+              if (oldValue !== imports[key]) {
+                console.log(`  ${key}: ${oldValue ?? '(none)'} -> ${imports[key] ?? '(removed)'}`);
+              }
+            }
+            jsrConfig.imports = imports;
+          } else {
+            console.log('jsr.json imports already match package.json');
+          }
+
+          writeFileSync('jsr.json', JSON.stringify(jsrConfig, null, 2) + '\n');
           NODE
 
       - name: Install deps (no lifecycle scripts)
