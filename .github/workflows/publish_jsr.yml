@@ -1,0 +1,62 @@
+name: Publish to JSR
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-jsr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (no repo token persisted)
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        run: npm install --global --ignore-scripts npm@11.12.0
+
+      - name: Verify release tag matches package version
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG="${RELEASE_TAG#v}"
+          [[ "$PKG_VERSION" == "$TAG" ]] || { echo "Tag v$TAG != package.json $PKG_VERSION"; exit 1; }
+
+      - name: Sync jsr.json version from package.json
+        run: |
+          node <<'NODE'
+          const { readFileSync, writeFileSync } = require('node:fs');
+
+          const pkgVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
+          const jsrConfig = JSON.parse(readFileSync('jsr.json', 'utf8'));
+
+          if (jsrConfig.version !== pkgVersion) {
+            console.log(`Updating jsr.json version from ${jsrConfig.version} to ${pkgVersion}`);
+            jsrConfig.version = pkgVersion;
+            writeFileSync('jsr.json', JSON.stringify(jsrConfig, null, 2) + '\n');
+          } else {
+            console.log(`jsr.json version already ${pkgVersion}`);
+          }
+          NODE
+
+      - name: Install deps (no lifecycle scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Publish to JSR (OIDC)
+        run: npx jsr publish --allow-dirty
