@@ -2,6 +2,7 @@ import type { BuilderCode, JsonObject } from '../types/shared.types.js';
 import type { AssetResolver } from './asset-resolver.js';
 import { decimalToWire } from './decimal.js';
 import { normalizeAddresses } from './normalize-addresses.js';
+import { validateCloid } from './request-utils.js';
 import { sanitizeObjectForWire } from './wire.js';
 
 export type AssetIdentifier = number | string;
@@ -26,6 +27,7 @@ export type Grouping = 'na' | 'normalTpsl' | 'positionTpsl' | { p: number };
 export interface OrderWireInput {
   a: AssetIdentifier;
   b: boolean;
+  /** Client order ID: 0x followed by 32 hex characters (128 bits). */
   c?: string;
   p: string;
   r: boolean;
@@ -36,6 +38,7 @@ export interface OrderWireInput {
 export interface OrderWire {
   a: number;
   b: boolean;
+  /** Client order ID: 0x followed by 32 hex characters (128 bits). */
   c?: string;
   p: string;
   r: boolean;
@@ -44,6 +47,7 @@ export interface OrderWire {
 }
 
 export interface ModifyWireInput {
+  /** Order ID (number) or client order ID (0x followed by 32 hex characters). */
   oid: number | string;
   order: OrderWireInput;
 }
@@ -55,6 +59,7 @@ export interface CancelWireInput {
 
 export interface CancelByCloidWireInput {
   asset: AssetIdentifier;
+  /** 0x followed by 32 hex characters (128 bits). */
   cloid: string;
 }
 
@@ -200,6 +205,7 @@ function normalizeExistingOrderWire(value: unknown): JsonObject {
     );
   }
 
+  if (value.c !== undefined) validateCloid(value.c, 'c');
   const normalized: JsonObject = {
     ...value,
     p: decimalToWire(value.p),
@@ -488,7 +494,7 @@ export class ActionFactory {
       cancels: await Promise.all(
         cancels.map(async (cancel) => ({
           asset: (await this.assetResolver.resolve(cancel.asset)).assetId,
-          cloid: cancel.cloid,
+          cloid: validateCloid(cancel.cloid, 'cloid'),
         })),
       ),
       ...(fastCancel ? { f: true } : {}),
@@ -626,7 +632,7 @@ export class ActionFactory {
 
           return {
             asset: (await this.assetResolver.resolve(cancel.asset)).assetId,
-            cloid: cancel.cloid,
+            cloid: validateCloid(cancel.cloid, 'cloid'),
           };
         }),
       );
@@ -692,7 +698,7 @@ export class ActionFactory {
     };
 
     if (order.c !== undefined) {
-      wire.c = order.c;
+      wire.c = validateCloid(order.c, 'c');
     }
 
     return wire;

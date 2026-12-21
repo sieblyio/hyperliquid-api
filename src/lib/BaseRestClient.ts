@@ -1,6 +1,8 @@
 import axios, {
+  AxiosError,
   type AxiosInstance,
   type AxiosRequestConfig,
+  type AxiosResponse,
   isAxiosError,
 } from 'axios';
 
@@ -33,7 +35,11 @@ import {
   DEFAULT_REQUEST_HEADERS,
 } from './https-agent.js';
 import { normalizeAddresses } from './normalize-addresses.js';
-import { buildUserSignedAction } from './request-utils.js';
+import {
+  buildUserSignedAction,
+  type CustomFetchFnResult,
+  sendCustomFetchFn,
+} from './request-utils.js';
 import { USER_SIGNED_ACTIONS } from './user-signed-actions.js';
 import { sanitizeObjectForWire } from './wire.js';
 
@@ -89,6 +95,12 @@ export abstract class BaseRestClient {
 
   protected readonly axios: AxiosInstance;
 
+  private readonly options: {
+    customFetchFn: RestClientOptions['customFetchFn'];
+  };
+
+  private readonly globalRequestOptions: AxiosRequestConfig;
+
   private builderApprovalPromise: Promise<void> | undefined;
 
   private builderApprovalState: BuilderApprovalState = 'unchecked';
@@ -102,21 +114,28 @@ export abstract class BaseRestClient {
     options: RestClientOptions = {},
     networkOptions: RestClientNetworkOptions = {},
   ) {
-    const requestConfig: AxiosRequestConfig = {
-      ...networkOptions,
+    this.options = { customFetchFn: options.customFetchFn };
+    const hasCustomFetchFn = typeof this.options.customFetchFn === 'function';
+    this.globalRequestOptions = {
       baseURL: baseUrl,
+      timeout: DEFAULT_REQUEST_TIMEOUT_MS,
+      ...(hasCustomFetchFn
+        ? { timeout: networkOptions.timeout ?? DEFAULT_REQUEST_TIMEOUT_MS }
+        : networkOptions),
       headers: {
         ...DEFAULT_REQUEST_HEADERS,
-        ...networkOptions.headers,
+        ...(hasCustomFetchFn ? undefined : networkOptions.headers),
       },
-      timeout: networkOptions.timeout ?? DEFAULT_REQUEST_TIMEOUT_MS,
     };
 
-    if (options.keepAlive !== false) {
-      configureHttpsKeepAlive(requestConfig, options.keepAliveMsecs);
+    if (!hasCustomFetchFn && options.keepAlive !== false) {
+      configureHttpsKeepAlive(
+        this.globalRequestOptions,
+        options.keepAliveMsecs,
+      );
     }
 
-    this.axios = axios.create(requestConfig);
+    this.axios = axios.create(this.globalRequestOptions);
     this.assetResolver = new AssetResolver(
       (request) => this.submitRawInfoRequest(request),
       options.assetCacheTtlMs,
@@ -224,8 +243,58 @@ export abstract class BaseRestClient {
   }
 
   protected async post<T>(path: string, body: unknown): Promise<T> {
+    let request: Promise<CustomFetchFnResult | AxiosResponse<T>>;
+    if (typeof this.options.customFetchFn === 'function') {
+      const fetchFn = this.options.customFetchFn;
+      const headers: Record<string, string> = { ...DEFAULT_REQUEST_HEADERS };
+      if (
+        body !== undefined &&
+        !Object.keys(headers).some(
+          (key) => key.toLowerCase() === 'content-type',
+        )
+      ) {
+        headers['content-type'] =
+          typeof body === 'string'
+            ? 'application/x-www-form-urlencoded'
+            : 'application/json';
+      }
+
+      // Await fetch outside the parsing catch so caller-supplied errors retain identity.
+      const response = await sendCustomFetchFn(fetchFn, {
+        url: axios.getUri({ baseURL: this.baseUrl, url: path }),
+        method: 'POST',
+        headers,
+        data: body,
+        timeout: this.globalRequestOptions.timeout!,
+      });
+
+      if (response.status < 200 || response.status >= 300) {
+        const responseMessage =
+          typeof response.data === 'string' ? response.data : undefined;
+
+        throw new HyperliquidApiError(
+          responseMessage ||
+            `Request failed with status code ${response.status}`,
+          {
+            code:
+              response.status >= 500
+                ? AxiosError.ERR_BAD_RESPONSE
+                : response.status >= 400
+                  ? AxiosError.ERR_BAD_REQUEST
+                  : undefined,
+            response: response.data,
+            status: response.status,
+          },
+        );
+      }
+
+      request = Promise.resolve(response);
+    } else {
+      request = this.axios.post<T>(path, body);
+    }
+
     try {
-      const response = await this.axios.post<T>(path, body);
+      const response = await request;
 
       if (isHyperliquidErrorResponse(response.data)) {
         const message =
@@ -402,9 +471,7 @@ export abstract class BaseRestClient {
     if (!resolution.role) {
       return {
         address: resolution.accountAddress,
-        canAutoApprove:
-          this.actionBuilder.usesPrivateKeySigner() &&
-          resolution.accountAddress === resolution.signerAddress,
+        canAutoApprove: resolution.accountAddress === resolution.signerAddress,
       };
     }
 
@@ -412,7 +479,7 @@ export abstract class BaseRestClient {
     if (role.role === 'user') {
       return {
         address: resolution.accountAddress,
-        canAutoApprove: this.actionBuilder.usesPrivateKeySigner(),
+        canAutoApprove: true,
       };
     }
     if (role.role === 'agent') {

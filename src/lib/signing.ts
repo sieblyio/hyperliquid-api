@@ -14,10 +14,14 @@ import {
 } from '../constants.js';
 import type {
   HyperliquidSigner,
+  HyperliquidSignerInput,
   JsonObject,
   Signature,
+  TypedDataDomain,
   TypedDataField,
   TypedDataTypes,
+  ViemLocalAccountLike,
+  ViemWalletClientLike,
 } from '../types/shared.types.js';
 
 const AGENT_TYPES: TypedDataField[] = [
@@ -27,6 +31,81 @@ const AGENT_TYPES: TypedDataField[] = [
 
 export function createPrivateKeySigner(privateKey: string): HyperliquidSigner {
   return new Wallet(privateKey);
+}
+
+type SignWithPrimaryType = (
+  domain: TypedDataDomain,
+  types: TypedDataTypes,
+  message: Record<string, unknown>,
+  primaryType?: string,
+) => Promise<string>;
+
+const viemSigners = new WeakMap<HyperliquidSigner, SignWithPrimaryType>();
+
+function signTypedData(
+  signer: HyperliquidSigner,
+  domain: TypedDataDomain,
+  types: TypedDataTypes,
+  value: Record<string, unknown>,
+  primaryType: string,
+): Promise<string> {
+  const sign = viemSigners.get(signer);
+  return sign
+    ? sign(domain, types, value, primaryType)
+    : signer.signTypedData(domain, types, value);
+}
+
+/** Normalize external inputs once; signing remains on the positional contract. */
+export function toHyperliquidSigner(
+  input: HyperliquidSignerInput,
+): HyperliquidSigner {
+  if (
+    !('type' in input) ||
+    (input.type !== 'local' && input.type !== 'walletClient')
+  ) {
+    return input as HyperliquidSigner;
+  }
+  const local =
+    input.type === 'local' ? (input as ViemLocalAccountLike) : undefined;
+  const wallet =
+    input.type === 'walletClient' ? (input as ViemWalletClientLike) : undefined;
+  const account = wallet?.account;
+  if (wallet && !account) {
+    throw new TypeError(
+      'Create the viem wallet client with an account before passing it as signer.',
+    );
+  }
+  const sign: SignWithPrimaryType = async (
+    domain,
+    types,
+    message,
+    primaryType,
+  ) => {
+    if (!primaryType) {
+      throw new TypeError('A viem signature requires an explicit primaryType.');
+    }
+    const params = {
+      domain: {
+        ...domain,
+        chainId: Number(domain.chainId),
+        verifyingContract: domain.verifyingContract as `0x${string}`,
+      },
+      types: Object.fromEntries(
+        Object.entries(types).filter(([name]) => name !== 'EIP712Domain'),
+      ),
+      primaryType,
+      message,
+    };
+    return local
+      ? local.signTypedData(params)
+      : wallet!.signTypedData({ ...params, account: account! });
+  };
+  const signer: HyperliquidSigner = {
+    address: local ? local.address : account!.address,
+    signTypedData: sign,
+  };
+  viemSigners.set(signer, sign);
+  return signer;
 }
 
 export function normalizeAddress(address: string): string {
@@ -132,7 +211,8 @@ export async function signL1Action(
   isMainnet: boolean,
 ): Promise<Signature> {
   const connectionId = actionHash(action, vaultAddress, nonce, expiresAfter);
-  const signature = await signer.signTypedData(
+  const signature = await signTypedData(
+    signer,
     {
       chainId: L1_SIGNATURE_CHAIN_ID,
       name: 'Exchange',
@@ -144,6 +224,7 @@ export async function signL1Action(
       source: isMainnet ? 'a' : 'b',
       connectionId,
     },
+    'Agent',
   );
 
   return splitSignature(signature);
@@ -173,7 +254,8 @@ async function signMultiSigOuter(
     nonce,
     expiresAfter,
   );
-  const signature = await leader.signTypedData(
+  const signature = await signTypedData(
+    leader,
     {
       chainId: Number.parseInt(USER_SIGNED_SIGNATURE_CHAIN_ID, 16),
       name: 'HyperliquidSignTransaction',
@@ -192,6 +274,7 @@ async function signMultiSigOuter(
       multiSigActionHash,
       nonce,
     },
+    'HyperliquidTransaction:SendMultiSig',
   );
 
   return splitSignature(signature);
@@ -364,7 +447,8 @@ export async function signUserSignedAction(
   const types: TypedDataTypes = {
     [primaryType]: preparedTypes,
   };
-  const signature = await signer.signTypedData(
+  const signature = await signTypedData(
+    signer,
     {
       chainId: Number.parseInt(USER_SIGNED_SIGNATURE_CHAIN_ID, 16),
       name: 'HyperliquidSignTransaction',
@@ -373,6 +457,7 @@ export async function signUserSignedAction(
     },
     types,
     preparedAction,
+    primaryType,
   );
 
   return {

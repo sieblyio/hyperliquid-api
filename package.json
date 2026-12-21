@@ -47,7 +47,7 @@
     "events": "3.3.0",
     "fflate": "^0.8.2",
     "isomorphic-ws": "5.0.0",
-    "ws": "8.23.2"
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@eslint/compat": "2.1.0",
@@ -64,7 +64,16 @@
     "eslint-plugin-simple-import-sort": "^13.0.0",
     "jest": "^30.4.2",
     "prettier": "^3.8.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "viem": "2.57.11"
+  },
+  "peerDependencies": {
+    "viem": "2.57.11 || >=2.57.17"
+  },
+  "peerDependenciesMeta": {
+    "viem": {
+      "optional": true
+    }
   },
   "overrides": {
     "@babel/core": "7.29.6",
@@ -75,7 +84,10 @@
       "ws": "$ws"
     },
     "form-data": "4.0.6",
-    "js-yaml": "3.15.2"
+    "js-yaml": "3.15.2",
+    "viem": {
+      "ws": "$ws"
+    }
   },
   "keywords": [
     "hyperliquid",
@@ -84,12 +96,23 @@
     "hyperliquid javascript",
     "hyperliquid typescript",
     "hyperliquid websocket",
+    "hyperliquid sdk",
+    "hyperliquid typescript sdk",
+    "hyperliquid react native",
     "hip-3",
     "algo trading",
     "api",
     "sdk",
     "websocket",
     "rest",
+    "typescript",
+    "nodejs",
+    "react-native",
+    "expo",
+    "browser",
+    "bun",
+    "deno",
+    "cloudflare-workers",
     "trading bots",
     "cryptocurrency",
     "siebly",

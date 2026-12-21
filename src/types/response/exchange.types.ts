@@ -7,6 +7,7 @@ export interface ExchangeErrorResponse {
  * Exchange result. Omit Data for acknowledgements, provide it for actions
  * returning data, or use unknown for raw actions with unknown results.
  */
+/** Wire response union. Clients throw HyperliquidApiError for status: 'err' instead of resolving it. */
 export type ExchangeResponse<Data = undefined> =
   | ExchangeErrorResponse
   | {

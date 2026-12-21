@@ -28,6 +28,7 @@ All REST examples live in [examples/Rest](./Rest/).
 
 - `rest-public.ts` - Public Info: mids, books, candles, trades, metadata, asset aliases.
 - `rest-private.ts` - Authenticated Info reads: balances, positions, open orders, fills. No orders.
+- `rest-viem-signer.ts` - Use a viem account or wallet client as the signer instead of a private key.
 - `rest-market-order.ts` - `submitMarketOrder()` then `submitMarketClose()`.
 - `rest-limit-order.ts` - GTC limit with client order id, status lookup, cancel by cloid.
 - `rest-spot-order.ts` - Spot limit on `PURR/USDC`, then cancel.

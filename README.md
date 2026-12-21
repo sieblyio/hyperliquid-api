@@ -1,9 +1,10 @@
-# Node.js & JavaScript SDK for Hyperliquid REST APIs & WebSockets
+# Hyperliquid JavaScript & TypeScript SDK for REST APIs & WebSockets
 
 [![Build & Test](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml/badge.svg?branch=main)](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml)
 [![npm version](https://img.shields.io/npm/v/%40siebly%2Fhyperliquid-api)][1]
 [![npm size](https://img.shields.io/bundlephobia/min/%40siebly%2Fhyperliquid-api/latest)][1]
 [![npm downloads](https://img.shields.io/npm/dt/%40siebly%2Fhyperliquid-api)][1]
+[![license](https://img.shields.io/npm/l/%40siebly%2Fhyperliquid-api)](./LICENSE.md)
 [![last commit](https://img.shields.io/github/last-commit/sieblyio/hyperliquid-api)][1]
 [![Telegram](https://img.shields.io/badge/chat-on%20telegram-blue.svg)](https://t.me/nodetraders)
 [![Hyperliquid Tutorial](https://img.shields.io/badge/Hyperliquid%20Tutorial-siebly.io-blue)](https://siebly.io/sdk/hyperliquid/javascript/tutorial)
@@ -19,11 +20,37 @@
 
 [1]: https://www.npmjs.com/package/@siebly/hyperliquid-api
 
-Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events.
+Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events. Over 4.5 million npm downloads across 10+ SDKs. It runs on all JavaScript runtimes, including Bun, Deno, browsers, React Native and Cloudflare Workers.
 
-Take a look at our dedicated [HyperLiquid API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
+- REST: one `RestClient` for public market data, account information, trading, transfers, staking, vaults, subaccounts and more.
+- WebSockets: `WebsocketClient` for streaming subscriptions, plus `WebsocketAPIClient` for the same promise-driven methods over the WebSocket API.
+- Testnet: pass `testnet: true` on `RestClient` or `WebsocketClient`.
+- Agent wallets: approve an API wallet with `approveApiWallet()` (Hyperliquid `approveAgent`), and pass `accountAddress` for the master account.
+- Typed responses: TypeScript declarations for REST and WebSocket requests and responses. JavaScript works too; TypeScript is recommended.
 
-- Complete integration with all HyperLiquid REST APIs & WebSockets, including the WebSocket API.
+## Quick start
+
+```ts
+import { RestClient, WebsocketClient } from '@siebly/hyperliquid-api';
+
+const client = new RestClient();
+const mids = await client.getAllMids();
+console.log('BTC mid:', mids.BTC);
+
+const ws = new WebsocketClient();
+ws.on('message', (event) => {
+  if (event.channel === 'l2Book') console.log(event.data.coin, event.data.levels);
+});
+await ws.subscribe({ type: 'l2Book', coin: 'BTC' });
+```
+
+Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://sieblyio.github.io/docs/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
+
+If this SDK saves you time, a star on GitHub helps others find it.
+
+Take a look at our dedicated [Hyperliquid API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
+
+- Complete integration with all Hyperliquid REST APIs & WebSockets, including the WebSocket API.
 - Actively maintained with a modern, promise-driven interface.
 - TypeScript support with thorough type declarations for API requests and responses, including the WebSocket API.
 - JavaScript support. TypeScript is not required, but is definitely recommended.
@@ -53,8 +80,10 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 
 ## Overview
 
+- [Quick start](#quick-start)
 - [Installation](#installation)
   - [Frameworks & Quickstart Guides](#frameworks--quickstart-guides)
+  - [Coming from Other SDKs or AI-Written Code](#coming-from-other-sdks-or-ai-written-code)
 - [Documentation](#documentation)
 - [Issues & Discussion](#issues--discussion)
 - [Related Projects](#related-projects)
@@ -62,8 +91,10 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 ## REST API Examples
 
 - [REST API](#rest-api)
+- [Edge runtimes / native fetch (optional)](#edge-runtimes--native-fetch-optional)
 - [Assets](#assets)
-- [Custom Signer](#custom-signer)
+- [Use a viem account, browser wallet or Privy/embedded wallet signer](#use-a-viem-account-browser-wallet-or-privyembedded-wallet-signer)
+- [Nonces](#nonces)
 
 ## WebSocket Integration & Examples
 
@@ -83,16 +114,22 @@ Take a look at our dedicated [HyperLiquid API quickstart guides for major framew
 ## Contributing
 
 - [Contributions & Thanks](#contributions--thanks)
+- [Licence](#licence)
 
 ---
 
 ## Installation
 
 ```bash
+# Node.js 22 or newer, and browser (Vite, React, Next.js), React Native (Expo) and Cloudflare Workers projects
 npm install @siebly/hyperliquid-api
-```
 
-Node.js 22 or newer is supported.
+# Bun
+bun add @siebly/hyperliquid-api
+
+# Deno 2
+deno add npm:@siebly/hyperliquid-api
+```
 
 ### Frameworks & Quickstart Guides
 
@@ -103,10 +140,34 @@ Our complete Hyperliquid SDK supports all the major JavaScript runtimes. For max
 | Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/hyperliquid/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/hyperliquid/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
 | Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
 | Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
-| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via HyperLiquid and stream updates over WebSockets.                                                                                                                                                                                  |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
 | Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
 
 Refer to [runtime compatibility](https://sieblyio.github.io/docs/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
+
+### Coming from Other SDKs or AI-Written Code
+
+Code written from memory by AI assistants, or ported from other Hyperliquid or exchange SDKs, often gets these details wrong:
+
+- **No API key or secret.** Hyperliquid signs with a wallet key. Pass `privateKey` (your API wallet key) and `accountAddress` (the master account or subaccount it trades for). Options such as `key`, `secret` or `apiKey` do not exist. For an external wallet, pass a [custom signer](#custom-signer).
+- **Prices and sizes are strings.** Use decimal strings such as `price: '95000'` and `size: '0.001'`. JavaScript numbers are not accepted for decimal fields.
+- **Method names follow the REST client, not the raw request type.**
+
+  | Raw Info or Exchange type | `RestClient` method                                                                   |
+  | ------------------------- | ------------------------------------------------------------------------------------- |
+  | `allMids`                 | `getAllMids()`                                                                        |
+  | `l2Book`                  | `getOrderBook()`                                                                      |
+  | `meta`                    | `getPerpMetadata()`                                                                   |
+  | `metaAndAssetCtxs`        | `getPerpAssetContexts()`                                                              |
+  | `clearinghouseState`      | `getPerpAccountSummary()`                                                             |
+  | `openOrders`              | `getOpenOrders()`                                                                     |
+  | `userFills`               | `getUserFills()`                                                                      |
+  | `candleSnapshot`          | `getCandles()`                                                                        |
+  | `order`                   | `submitLimitOrder()`, `submitMarketOrder()` or `submitOrder()` for native order wires |
+  | `cancel`                  | `cancelOrders()`                                                                      |
+
+- **`GTC` vs `Gtc`.** The `submitLimitOrder()` helper takes `timeInForce: 'GTC'` or `'IOC'` (or `postOnly: true`). The native order wire passed to `submitOrder()` uses Hyperliquid's own casing: `t: { limit: { tif: 'Gtc' } }`, `'Ioc'` or `'Alo'`.
+- **Testnet is a client option.** Set `testnet: true` on each client. Changing only a URL does not change the signing network.
 
 ## Documentation
 
@@ -255,7 +316,7 @@ const postOnlyOrder = await client.submitLimitOrder({
 
 `submitMarketOrder()` uses Hyperliquid's immediate-or-cancel market order mechanism. It loads the current midpoint, applies the requested maximum slippage, rounds the protection price to Hyperliquid's rules, rounds size down to the asset's supported precision, and submits an IOC order that cannot rest on the book. `maxSlippage` defaults to `0.05`, meaning 5%. Spot size is always the base asset quantity.
 
-Both convenience methods support `clientOrderId` and `reduceOnly`. `submitMarketClose()` looks up the perpetual position, infers buy/sell from the signed size, and submits a reduce-only IOC order. Omit `size` to close the full position. `submitLimitOrder()` defaults to `timeInForce: 'GTC'`; use `'IOC'` for immediate-or-cancel or `postOnly: true` for add-liquidity-only behavior. Use `submitOrder()` when submitting batches, TP/SL orders, or other native wire shapes.
+Both convenience methods support `clientOrderId` and `reduceOnly`. `submitMarketClose()` looks up the perpetual position, infers buy/sell from the signed size, and submits a reduce-only IOC order. Omit `size` to close the full position. `submitLimitOrder()` accepts `'GTC'`/`'Gtc'` (the default) and `'IOC'`/`'Ioc'` for immediate-or-cancel or `postOnly: true` for add-liquidity-only behavior. Use `submitOrder()` when submitting batches, TP/SL orders, or other native wire shapes.
 
 Prices, sizes, amounts, and trigger prices are exact decimal strings. JavaScript numbers are not accepted for decimal fields.
 
@@ -291,6 +352,54 @@ Set `vaultAddress` on the client or per request when signing for a vault or suba
 
 Account getters such as `getBalances()`, `getSpotBalances()`, `getPerpAccountSummary()`, and `getPortfolio()` can omit `user` on an authenticated client. The SDK uses `vaultAddress` or `accountAddress` when configured. Otherwise it resolves an API wallet to its master account with one `userRole` request and caches the result for that client instance. Call `getAccountAddress()` to inspect the resolved address. Public clients without an account or signer must pass `user`.
 
+## Edge runtimes / native fetch (optional)
+
+Axios remains the default REST transport. Opt in to the runtime's native fetch
+on a client, without adding dependencies:
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+
+const client = new RestClient({ customFetchFn: fetch });
+const metadata = await client.getPerpMetadata();
+```
+
+For a Cloudflare Workers service binding or an egress fetcher:
+
+```ts
+const client = new RestClient({
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+Wrappers can add runtime-specific options such as `cache: 'no-store'` or their
+own abort signal. The SDK calls the fetch function detached, passes the same
+request URL and JSON body, and parses JSON or plain-text responses through its
+existing response/error handling. HTTP errors remain `HyperliquidApiError`;
+errors thrown by your fetcher (including network and abort errors) pass through
+unchanged.
+
+Axios-only settings in the second constructor argument, including adapters,
+agents, interceptors, headers, and transforms, are not applied in this mode.
+The exception is `timeout` (including the SDK default), which becomes
+`AbortSignal.timeout(timeout)` when supported; `timeout: 0` disables it.
+Binary and multipart bodies are rejected locally; use the default axios
+transport for those requests. Axios remains installed, so this option does not
+remove it from the package or guarantee a smaller bundle.
+
+`CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse` are exported
+structural types, requiring no DOM library. WebSocket metadata reads receive
+the transport through the existing REST `requestOptions` object:
+
+```ts
+import { WebsocketClient } from '@siebly/hyperliquid-api';
+
+const ws = new WebsocketClient({ requestOptions: { customFetchFn: fetch } });
+```
+
+`WebsocketAPIClient({ customFetchFn: fetch })` forwards it to its internal REST
+metadata client; its WebSocket requests continue to use WebSockets.
+
 ## Assets
 
 Trading actions accept official identifiers, numeric asset IDs, and aliases derived from live metadata:
@@ -320,27 +429,70 @@ Spot, HIP-3, and outcome asset IDs follow Hyperliquid's current offset rules. Th
 
 Balance responses keep Hyperliquid's token names. For example, SOL shown in the portfolio UI is currently returned as `USOL` by the API.
 
-## Custom Signer
+## Use a viem account, browser wallet or Privy/embedded wallet signer
 
-You can provide an external signer instead of a private key:
+Pass a viem local account or wallet client directly as `signer`; no adapter is needed.
+viem is an optional peer dependency (`2.57.11 || >=2.57.17`) and is never loaded by the SDK.
+Install it in your application yourself.
+Avoid viem **2.57.12–2.57.16**, which reject Hyperliquid's `HyperliquidTransaction:*`
+EIP-712 type names; use 2.57.11 or 2.57.17 and later.
+
+For a server-side local account:
 
 ```ts
-const client = new RestClient({
-  signer: {
-    address: walletAddress,
-    signTypedData: (domain, types, value) =>
-      walletClient.signTypedData({
-        account: walletAddress,
-        domain,
-        types,
-        primaryType: Object.keys(types)[0],
-        message: value,
-      }),
-  },
-});
+import { RestClient } from '@siebly/hyperliquid-api';
+import { privateKeyToAccount } from 'viem/accounts';
+
+const key = process.env.HYPERLIQUID_PRIVATE_KEY;
+if (!key) throw new Error('Set HYPERLIQUID_PRIVATE_KEY.');
+const account = privateKeyToAccount(key as `0x${string}`);
+const client = new RestClient({ signer: account });
 ```
 
-The signer must expose `signTypedData`. It may also expose `address` or `getAddress()`.
+For a browser wallet, create the wallet client with an account:
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+import { createWalletClient, custom } from 'viem';
+import { arbitrum } from 'viem/chains';
+
+// window.ethereum is supplied by the user's browser wallet.
+const provider = window.ethereum;
+if (!provider) throw new Error('Connect a browser wallet first.');
+const [address] = await provider.request({ method: 'eth_requestAccounts' });
+const walletClient = createWalletClient({
+  account: address,
+  chain: arbitrum,
+  transport: custom(provider),
+});
+const client = new RestClient({ signer: walletClient });
+```
+
+For a Privy-style embedded wallet (using the wallet returned by your provider):
+
+```ts
+import { RestClient } from '@siebly/hyperliquid-api';
+import { createWalletClient, custom } from 'viem';
+import { arbitrum } from 'viem/chains';
+
+const provider = await embeddedWallet.getEthereumProvider();
+const walletClient = createWalletClient({
+  account: embeddedWallet.address as `0x${string}`,
+  chain: arbitrum,
+  transport: custom(provider),
+});
+const client = new RestClient({ signer: walletClient });
+```
+
+Wallet clients without an account fail at construction with a clear error.
+Ethers wallets and custom signers using `signTypedData(domain, types, value)`
+with `address` or `getAddress()` continue to work, as does `privateKey`.
+The SDK selects the primary EIP-712 type for every action and normalizes viem inputs
+once. The same inputs work in multisig `signers` arrays and `WebsocketAPIClient`.
+Use `accountAddress` with an API wallet to identify the master account; transfers,
+withdrawals, and other user-signed actions still require the account owner's signer.
+
+See [examples/Rest/rest-viem-signer.ts](./examples/Rest/rest-viem-signer.ts) for a runnable example.
 
 For an API wallet, pass the master account address to avoid an extra `userRole` lookup:
 
@@ -359,7 +511,40 @@ const client = new RestClient({
 
 If `accountAddress` is omitted, the first account getter or builder preflight resolves the API wallet's master address from `userRole`. Concurrent requests share the same lookup.
 
-The nonce manager is shared by signer address across client instances. Supply `nonceProvider` when a process needs a different source of monotonic nonces.
+## Nonces
+
+The default manager shares monotonic nonces by signer address across clients in the
+same module instance. Each worker thread and process has its own manager. Workers
+sharing a signer must coordinate through `nonceProvider`, or use a separate API
+wallet per worker. See the [exchange nonce rules](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/nonces-and-api-wallets).
+
+The SDK awaits `nonceProvider.nextNonce(lowerCaseSignerAddress)`. Return a non-negative
+safe integer; otherwise it throws `RangeError` before sending. Your allocator must
+allocate atomically across callers and keep nonces within the exchange's time window.
+For example, delegate allocation to your own HTTP service:
+
+```ts
+const client = new RestClient({
+  signer: account,
+  nonceProvider: {
+    async nextNonce(signerAddress) {
+      const response = await fetch(process.env.NONCE_SERVICE_URL!, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signerAddress }),
+      });
+      if (!response.ok) throw new Error('Nonce allocation failed');
+      const { nonce } = await response.json();
+      return nonce;
+    },
+  },
+});
+```
+
+`L1ActionOptions.nonce` and `UserSignedActionOptions.nonce` override the provider for
+one call; you must coordinate those values too. `invalidateNonce()` sends a signed
+no-op to consume a nonce; it does not reset local allocation. A SharedArrayBuffer
+manager is not included.
 
 ## WebSockets
 
@@ -370,6 +555,35 @@ Connections open when first needed. Heartbeats, reconnection, resubscription, re
 ### WebSocket Subscriptions: Consuming Events
 
 `WebsocketClient` opens connections when needed, deduplicates matching subscriptions, sends heartbeats, reconnects, and resubscribes.
+
+```ts
+import { WebsocketClient } from '@siebly/hyperliquid-api';
+
+const ws = new WebsocketClient();
+const prices: Record<string, { markPx?: string; midPx?: string | null }> = {};
+
+// A reconnect supplies a fresh snapshot; discard stale coins from the old cache.
+ws.on('reconnected', () => {
+  for (const coin of Object.keys(prices)) delete prices[coin];
+});
+ws.on('message', (event) => {
+  if (event.channel !== 'fastAssetCtxs') return;
+  for (const [coin, ctx] of Object.entries(event.data)) {
+    prices[coin] = { ...prices[coin], ...ctx };
+  }
+  console.log('BTC mark', prices.BTC?.markPx, 'mid', prices.BTC?.midPx);
+});
+ws.on('exception', (error) => console.error(error));
+await ws.subscribe({ type: 'fastAssetCtxs' });
+```
+
+The SDK decompresses `fastAssetCtxs` into `event.data`: the first message is a
+snapshot, subsequent messages contain only changed coins and fields. Merge fields
+per coin; `midPx: null` means no book mid. Reconnection supplies a fresh snapshot.
+Hyperliquid recommends this feed instead of its deprecated upstream `allMids`
+WebSocket feed; REST `getAllMids()` remains supported.
+
+For order books and account fills:
 
 ```ts
 import { WebsocketClient } from '@siebly/hyperliquid-api';
@@ -415,7 +629,11 @@ await ws.unsubscribe([book, fills]);
 ws.closeAll();
 ```
 
-`subscribe()` and `unsubscribe()` manage topics independently of listeners and accept one topic or an array. The subscribe promise resolves after the socket opens and the request is sent; server acknowledgements emit through `response`. Incoming data emits once per wire message through `message`, preserving the upstream envelope and adding `wsKey`.
+`subscribe()` and `unsubscribe()` manage topics independently of listeners and accept one topic or an array. Identical topics are merged; one unsubscribe removes the topic for all callers. `getActiveTopics(wsKey?)` returns a copy of cached topics (all connections when omitted). Reference counting is not provided. A rejected first subscribe leaves its topics cached for automatic retries.
+
+`l2Book` messages do not identify `nSigFigs` or `mantissa`; use separate clients for different groupings of one coin. `fast: true` sends 5 levels per side, compared with the default 20. Subscribe with `type: 'activeAssetCtx'` for both perps and spot, but listen for `channel: 'activeSpotAssetCtx'` for spot. There is no `activeSpotAssetCtx` subscription type.
+
+The subscribe promise resolves after the socket opens and the request is sent; server acknowledgements emit through `response`. Incoming data emits once per wire message through `message`, preserving the upstream envelope and adding `wsKey`.
 
 `fastAssetCtxs` payloads are decompressed inside the event's `data` field. User streams whose server events omit the user address use separate connections with a `user:<address>` key. Other streams share `public`.
 
@@ -533,7 +751,7 @@ The npm package includes ES module and CommonJS builds. You do not need to build
 
 Use the [Vite guide](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html) or [React guide](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
 
-The Vite example uses the package's browser entry points without extra bundler aliases or polyfills. These browser examples use public Hyperliquid REST data and WebSocket subscriptions. Keep private keys and API credentials in a secure server-side environment and make authenticated calls there.
+The Vite example uses the package's browser entry points without extra bundler aliases or polyfills. These browser examples use public Hyperliquid REST data and WebSocket subscriptions. Keep raw private keys and API credentials server-side. Browser applications can sign through the connected wallet client shown above.
 
 Browser REST requests also depend on Hyperliquid's CORS policy. If a request is blocked, call the SDK through your application's server route instead. A development proxy does not solve CORS for a deployed application.
 
@@ -609,6 +827,10 @@ old ones:
 ### Contributions & Pull Requests
 
 Contributions are encouraged, I will review any incoming pull requests. See the [issues tab](https://github.com/sieblyio/hyperliquid-api/issues) for todo items.
+
+## Licence
+
+This project is released under the [MIT licence](./LICENSE.md).
 
 <!-- template_star_history -->
 
