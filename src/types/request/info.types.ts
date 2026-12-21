@@ -3,6 +3,7 @@ export interface AccountRequest {
 }
 
 export interface AccountDexRequest extends AccountRequest {
+  /** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
   dex?: string;
 }
 
@@ -69,6 +70,7 @@ export interface GetUserNonFundingLedgerUpdatesRequest extends AccountRequest {
 }
 
 export interface GetOrderStatusRequest extends AccountRequest {
+  /** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
   oid: number | string;
 }
 

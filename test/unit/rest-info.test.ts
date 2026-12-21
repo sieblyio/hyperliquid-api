@@ -229,11 +229,18 @@ describe('RestClient Info requests', () => {
       user: LOWER_USER,
       dex: 'xyz',
     });
-    await check(() => client.getOrderStatus({ user: USER, oid: '0x01' }), {
-      type: 'orderStatus',
-      user: LOWER_USER,
-      oid: '0x01',
-    });
+    await check(
+      () =>
+        client.getOrderStatus({
+          user: USER,
+          oid: '0x00000000000000000000000000000001',
+        }),
+      {
+        type: 'orderStatus',
+        user: LOWER_USER,
+        oid: '0x00000000000000000000000000000001',
+      },
+    );
     await check(() => client.getPerpAnnotation({ coin: 'BTC' }), {
       type: 'perpAnnotation',
       coin: 'BTC',
