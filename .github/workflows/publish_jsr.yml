@@ -1,0 +1,51 @@
+name: Publish to JSR
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-jsr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (no repo token persisted)
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        run: npm install --global --ignore-scripts npm@11.12.0
+
+      - name: Verify jsr.json version matches package.json
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          JSR_VERSION=$(node -p "require('./jsr.json').version")
+          [[ "$PKG_VERSION" == "$JSR_VERSION" ]] || { echo "jsr.json $JSR_VERSION != package.json $PKG_VERSION"; exit 1; }
+
+      - name: Verify release tag matches package version
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG="${RELEASE_TAG#v}"
+          [[ "$PKG_VERSION" == "$TAG" ]] || { echo "Tag v$TAG != package.json $PKG_VERSION"; exit 1; }
+
+      - name: Install deps (no lifecycle scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Publish to JSR (OIDC)
+        run: npx jsr publish
