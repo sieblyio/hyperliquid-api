@@ -219,7 +219,25 @@ export interface SetUserAbstractionRequest {
   user: string;
 }
 
-export type DeployPerpRequest = Omit<JsonObject, 'type'>;
+type PerpDeployOptions = {
+  /** Sorted by asset. Use 'm' for impact mid or 's' for impact spread. */
+  setFundingPremiumFormulas: Array<[asset: string, formula: 'm' | 's']>;
+  setFeeTrialsDisabled: { dex: string; disabled: boolean };
+  /** Sorted by asset. A null bound restores the default. */
+  setExternalPerpPxBounds: Array<[asset: string, bound: string | null]>;
+};
+
+type PerpDeployOption = keyof PerpDeployOptions;
+
+export type DeployPerpRequest = Omit<JsonObject, 'type'> &
+  (
+    | {
+        [Option in PerpDeployOption]: Pick<PerpDeployOptions, Option> &
+          Partial<Record<Exclude<PerpDeployOption, Option>, never>>;
+      }[PerpDeployOption]
+    // Other deployer actions still accept their raw payloads.
+    | Partial<Record<PerpDeployOption, never>>
+  );
 export type DeploySpotRequest = Omit<JsonObject, 'type'>;
 export type SubmitUserOutcomeRequest =
   | { splitOutcome: { outcome: number; amount: string } }

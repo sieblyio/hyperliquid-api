@@ -82,6 +82,10 @@ export type UserRoleResponse =
   | { role: 'missing' | 'user' | 'vault' }
   | { role: 'subAccount'; data: { master: string } };
 
+export interface UserAuthState {
+  slhPubKey: string | null;
+}
+
 export interface OrderBookLevel {
   /** Number of orders at this price level. */
   n: number;
@@ -533,6 +537,7 @@ export interface UserFeeTier {
   ntlCutoff?: string;
   spotAdd?: string;
   spotCross?: string;
+  trialMinAccountValue?: string;
 }
 
 export interface StakingDiscountTier {
@@ -557,9 +562,11 @@ export interface UserFees {
     };
   };
   feeTrialEscrow?: string;
+  /** @deprecated Use tokenToFeeTrialEscrow for current responses. */
   feeTrialReward?: string;
   nextTrialAvailableTimestamp: number | null;
   stakingLink: { stakingUser: string; type: 'tradingUser' } | null;
+  tokenToFeeTrialEscrow?: Array<[token: number, amount: string]>;
   /** Non-null trial payloads have no documented schema. */
   trial: unknown;
   userAddRate: string;
@@ -833,6 +840,13 @@ export type UserNonFundingLedgerDelta =
       token: string;
       type: 'borrowLend';
     }
+  | {
+      amount: string;
+      dex: string;
+      token: string;
+      type: 'hip3LiquidatorDeposit' | 'hip3LiquidatorWithdraw';
+    }
+  | { type: 'reserveRequestWeight'; usdc: string; weight: number }
   | {
       amount: string;
       dex: string;

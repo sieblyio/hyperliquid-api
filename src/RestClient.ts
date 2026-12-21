@@ -135,6 +135,7 @@ import type {
   TwapHistoryEntry,
   TwapSliceFill,
   UserAbstraction,
+  UserAuthState,
   UserBorrowLendInterest,
   UserFees,
   UserFill,
@@ -726,6 +727,13 @@ export class RestClient extends BaseRestClient {
    */
   getUserAbstraction(params: AccountRequest = {}): Promise<UserAbstraction> {
     return this.accountInfo('userAbstraction', params);
+  }
+
+  /**
+   * Additional authentication keys registered for a user (`userAuthState`).
+   */
+  getUserAuthState(user: string): Promise<UserAuthState> {
+    return this.info('userAuthState', normalizeUserRequest({ user }));
   }
 
   getUserBorrowLendInterest(
