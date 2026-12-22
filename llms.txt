@@ -304,6 +304,533 @@ async function main()
 // and changes nothing unless you have an order with this client order id.
 
 ================
+File: scripts/postbuild.mjs
+================
+async function copySourceDeclarations(directory)
+
+================
+File: src/types/request/info.types.ts
+================
+export interface AccountRequest {
+  user?: string;
+}
+⋮----
+export interface AccountDexRequest extends AccountRequest {
+  /** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
+  dex?: string;
+}
+⋮----
+/** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
+⋮----
+export interface UserRequest {
+  user: string;
+}
+⋮----
+export interface TimeRangeRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetCandlesRequest {
+  coin: string;
+  endTime?: number;
+  interval:
+    | '1d'
+    | '12h'
+    | '15m'
+    | '1h'
+    | '1m'
+    | '2h'
+    | '30m'
+    | '3d'
+    | '3m'
+    | '4h'
+    | '5m'
+    | '8h'
+    | '1w'
+    | '1M';
+  startTime: number;
+}
+⋮----
+export interface GetOrderBookRequest {
+  coin: string;
+  mantissa?: 1 | 2 | 5 | null;
+  nSigFigs?: 2 | 3 | 4 | 5 | null;
+}
+⋮----
+export interface GetUserFillsRequest extends AccountRequest {
+  aggregateByTime?: boolean;
+}
+⋮----
+export interface GetUserFillsByTimeRequest extends TimeRangeRequest {
+  aggregateByTime?: boolean;
+  reversed?: boolean;
+  startTime: number;
+}
+⋮----
+export interface GetUserFundingHistoryRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetFundingHistoryRequest {
+  coin: string;
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetUserNonFundingLedgerUpdatesRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetOrderStatusRequest extends AccountRequest {
+  /** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
+  oid: number | string;
+}
+⋮----
+/** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
+⋮----
+export interface GetUserTwapSliceFillsByTimeRequest extends AccountRequest {
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetUserBorrowLendInterestRequest extends AccountRequest {
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetMaxBuilderFeeRequest extends AccountRequest {
+  builder: string;
+}
+⋮----
+export interface GetPreTransferCheckRequest extends UserRequest {
+  source: string;
+}
+⋮----
+export interface GetVaultDetailsRequest {
+  user?: string;
+  vaultAddress: string;
+}
+
+================
+File: src/types/websockets/ws-portable.ts
+================
+export interface WebSocketMessageEvent {
+  data: ArrayBuffer | ArrayBufferView | Blob | string;
+}
+⋮----
+export interface WebSocketCloseEvent {
+  code?: number;
+  reason?: string;
+}
+⋮----
+export interface WebSocketLike {
+  binaryType?: string;
+  close(code?: number, reason?: string): void;
+  onclose: ((event: WebSocketCloseEvent) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+  onmessage: ((event: WebSocketMessageEvent) => void) | null;
+  onopen: (() => void) | null;
+  readonly readyState: number;
+  send(data: string): void;
+  /** Node.js extension used when a failed connection cannot close gracefully. */
+  terminate?(): void;
+}
+⋮----
+close(code?: number, reason?: string): void;
+⋮----
+send(data: string): void;
+/** Node.js extension used when a failed connection cannot close gracefully. */
+terminate?(): void;
+⋮----
+/** SDK-owned types keep Node's emitter declarations out of browser consumers. */
+export interface EventEmitterLike<
+  TEvents extends { [K in keyof TEvents]: unknown[] },
+> {
+  addListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  on<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  once<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  prependListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  prependOnceListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  off<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  removeListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  removeAllListeners(event?: keyof TEvents): this;
+  setMaxListeners(count: number): this;
+  getMaxListeners(): number;
+  listeners<K extends keyof TEvents>(
+    event: K,
+  ): Array<(...args: TEvents[K]) => void>;
+  rawListeners<K extends keyof TEvents>(
+    event: K,
+  ): Array<(...args: TEvents[K]) => void>;
+  emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
+  listenerCount<K extends keyof TEvents>(
+    event: K,
+    listener?: (...args: TEvents[K]) => void,
+  ): number;
+  eventNames(): Array<keyof TEvents>;
+}
+⋮----
+addListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+on<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+once<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+prependListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+prependOnceListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+off<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+removeListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+removeAllListeners(event?: keyof TEvents): this;
+setMaxListeners(count: number): this;
+getMaxListeners(): number;
+listeners<K extends keyof TEvents>(
+    event: K,
+): Array<(...args: TEvents[K])
+rawListeners<K extends keyof TEvents>(
+    event: K,
+): Array<(...args: TEvents[K])
+emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
+listenerCount<K extends keyof TEvents>(
+    event: K,
+    listener?: (...args: TEvents[K]) => void,
+  ): number;
+eventNames(): Array<keyof TEvents>;
+⋮----
+export interface EventEmitterConstructor {
+  new <
+    TEvents extends { [K in keyof TEvents]: unknown[] },
+  >(): EventEmitterLike<TEvents>;
+}
+⋮----
+export interface WebSocketConstructor {
+  new (url: string): WebSocketLike;
+  readonly CLOSED?: number;
+  readonly CLOSING?: number;
+  readonly CONNECTING?: number;
+  readonly OPEN?: number;
+}
+
+================
+File: src/index.ts
+================
+
+
+================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: tsconfig.extensions.json
+================
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true
+  },
+  "include": ["src/**/*.*", "examples/**/*.ts"],
+  "exclude": ["node_modules", "dist", "examples/apidoc", "examples/tstests"]
+}
+
+================
+File: examples/Rest/rest-cancel-open-orders.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Cancel every open order on the authenticated account.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-cancel-open-orders.ts
+ */
+⋮----
+// testnet: true,
+⋮----
+async function main()
+
+================
+File: examples/Rest/rest-limit-order.ts
+================
+import {
+  type ExchangeResponse,
+  type OrderResponseData,
+  RestClient,
+} from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Place a far-from-market GTC limit, look it up by oid and client order id,
+ * then cancel by cloid. Hyperliquid requires a minimum order value of $10.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-limit-order.ts
+ */
+⋮----
+// testnet: true,
+⋮----
+function firstRestingOid(
+  result: ExchangeResponse<OrderResponseData>,
+): number | undefined
+⋮----
+async function main()
+
+================
+File: examples/Rest/rest-market-order.ts
+================
+import {
+  type ExchangeResponse,
+  type OrderResponseData,
+  RestClient,
+} from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * CEX-style market order helpers. submitMarketOrder() loads the midpoint,
+ * applies maxSlippage (default 5%), rounds, and sends an IOC order.
+ *
+ * WARNING: this submits a real order, then tries to close it.
+ * Size is just above Hyperliquid's $10 minimum so a small account can run it.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-market-order.ts
+ */
+⋮----
+// testnet: true,
+⋮----
+function describeOrder(result: ExchangeResponse<OrderResponseData>): unknown
+⋮----
+async function main()
+⋮----
+// Reject the request if it cannot be sent quickly.
+⋮----
+// Looks up the BTC perpetual position, infers buy/sell from signed size,
+// and submits a reduce-only IOC. Omit size to close the full position.
+
+================
+File: examples/Rest/rest-private.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Private Info reads. These attach your account address and do not L1-sign.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-private.ts
+ *
+ * If the key is an API/agent wallet, also pass the master account:
+ * HYPERLIQUID_ACCOUNT_ADDRESS='0x...'
+ */
+⋮----
+// Optional: if this is an API/agent wallet, pass the master/sub account:
+// accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS,
+// testnet: true,
+⋮----
+async function main()
+⋮----
+// Trading examples live in the other Rest/*.ts files. Those submit real
+// testnet orders. Start there only after this read path works.
+
+================
+File: examples/Rest/rest-public.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Public Info calls do not need a private key.
+ *
+ * npx tsx examples/Rest/rest-public.ts
+ */
+⋮----
+// Use testnet instead:
+// const client = new RestClient({ testnet: true });
+⋮----
+async function main()
+⋮----
+// nSigFigs is optional aggregation. Some nSigFigs+mantissa combos 500 on
+// Hyperliquid's side; start with nSigFigs alone.
+⋮----
+// Info remaps pair aliases like the official Python SDK: HYPE/USDC -> @107.
+// PURR/USDC stays PURR/USDC because that is the universe name.
+
+================
+File: examples/Rest/rest-rounding.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Hyperliquid tick/lot rules, for when you send raw submitOrder() wires.
+ *
+ * submitMarketOrder() already rounds size down and builds the IOC protection
+ * price. Use this example when you need the same rules for a manual wire.
+ *
+ * Prices: 5 significant figures, at most 6 (perp) or 8 (spot) minus szDecimals.
+ * Integer prices are always allowed.
+ *
+ * npx tsx examples/Rest/rest-rounding.ts
+ */
+⋮----
+function roundPrice(
+  px: number,
+  szDecimals: number,
+  maxDecimals: number,
+): number
+⋮----
+async function main()
+
+================
+File: examples/Rest/rest-schedule-cancel.ts
+================
+import {
+  type ExchangeResponse,
+  type OrderResponseData,
+  RestClient,
+} from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Dead-man's switch: place a resting limit, then schedule cancel-all after 10s.
+ * Hyperliquid only enables this after $1M traded volume; the example still
+ * places and cancels the limit so the order path is exercised either way.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-schedule-cancel.ts
+ */
+⋮----
+// testnet: true,
+⋮----
+function firstRestingOid(
+  result: ExchangeResponse<OrderResponseData>,
+): number | undefined
+⋮----
+async function main()
+
+================
+File: examples/Rest/rest-spot-order.ts
+================
+import {
+  type ExchangeResponse,
+  type OrderResponseData,
+  RestClient,
+} from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Spot limit order on PURR/USDC. Spot size is always the base asset quantity.
+ * Hyperliquid requires a minimum order value of 10 USDC.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-spot-order.ts
+ */
+⋮----
+// testnet: true,
+⋮----
+function firstRestingOid(
+  result: ExchangeResponse<OrderResponseData>,
+): number | undefined
+⋮----
+async function main()
+⋮----
+// Numeric spot IDs also work. @107 is the HYPE/USDC alias on mainnet;
+// testnet IDs differ. Prefer the pair name.
+// const other = await client.submitLimitOrder({
+//   price: '12',
+//   side: 'buy',
+//   size: '1',
+//   symbol: '@8',
+// });
+
+================
+File: examples/Rest/rest-tpsl.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Take-profit / stop-loss via native wire orders.
+ *
+ * 1. A standalone reduce-only stop.
+ * 2. A grouped entry + TP + SL (`grouping: 'normalTpsl'`).
+ *
+ * WARNING: this submits real orders. Prices are far from typical ETH mids so
+ * the entry should rest. Cancel leftovers if you stop the script.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-tpsl.ts
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-tpsl.ts --is_buy
+ */
+⋮----
+// testnet: true,
+⋮----
+async function main()
+
+================
 File: examples/hyperliquid-examples-nodejs.md
 ================
 # **Hyperliquid API Examples** - Node.js, JavaScript & TypeScript SDK for Hyperliquid REST APIs & WebSockets
@@ -311,7 +838,7 @@ File: examples/hyperliquid-examples-nodejs.md
 This page collects short, copy-ready examples for `@siebly/hyperliquid-api`, the Node.js, JavaScript and TypeScript SDK for the Hyperliquid Info API, Exchange API, WebSocket subscriptions and WebSocket POST API. Each snippet is a complete file. Runnable versions live in [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/).
 
 - [Hyperliquid API documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api) - official Hyperliquid API docs
-- [SDK docs](https://sieblyio.github.io/docs/hyperliquid/) - guides and the full API reference
+- [SDK docs](https://docs.siebly.com/hyperliquid/) - guides and the full API reference
 - [JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) - a longer walkthrough
 
 ## Installation
@@ -964,533 +1491,6 @@ try {
 - Runnable scripts: [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/)
 
 ================
-File: scripts/postbuild.mjs
-================
-async function copySourceDeclarations(directory)
-
-================
-File: src/types/request/info.types.ts
-================
-export interface AccountRequest {
-  user?: string;
-}
-⋮----
-export interface AccountDexRequest extends AccountRequest {
-  /** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
-  dex?: string;
-}
-⋮----
-/** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
-⋮----
-export interface UserRequest {
-  user: string;
-}
-⋮----
-export interface TimeRangeRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetCandlesRequest {
-  coin: string;
-  endTime?: number;
-  interval:
-    | '1d'
-    | '12h'
-    | '15m'
-    | '1h'
-    | '1m'
-    | '2h'
-    | '30m'
-    | '3d'
-    | '3m'
-    | '4h'
-    | '5m'
-    | '8h'
-    | '1w'
-    | '1M';
-  startTime: number;
-}
-⋮----
-export interface GetOrderBookRequest {
-  coin: string;
-  mantissa?: 1 | 2 | 5 | null;
-  nSigFigs?: 2 | 3 | 4 | 5 | null;
-}
-⋮----
-export interface GetUserFillsRequest extends AccountRequest {
-  aggregateByTime?: boolean;
-}
-⋮----
-export interface GetUserFillsByTimeRequest extends TimeRangeRequest {
-  aggregateByTime?: boolean;
-  reversed?: boolean;
-  startTime: number;
-}
-⋮----
-export interface GetUserFundingHistoryRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetFundingHistoryRequest {
-  coin: string;
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetUserNonFundingLedgerUpdatesRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetOrderStatusRequest extends AccountRequest {
-  /** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
-  oid: number | string;
-}
-⋮----
-/** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
-⋮----
-export interface GetUserTwapSliceFillsByTimeRequest extends AccountRequest {
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetUserBorrowLendInterestRequest extends AccountRequest {
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetMaxBuilderFeeRequest extends AccountRequest {
-  builder: string;
-}
-⋮----
-export interface GetPreTransferCheckRequest extends UserRequest {
-  source: string;
-}
-⋮----
-export interface GetVaultDetailsRequest {
-  user?: string;
-  vaultAddress: string;
-}
-
-================
-File: src/types/websockets/ws-portable.ts
-================
-export interface WebSocketMessageEvent {
-  data: ArrayBuffer | ArrayBufferView | Blob | string;
-}
-⋮----
-export interface WebSocketCloseEvent {
-  code?: number;
-  reason?: string;
-}
-⋮----
-export interface WebSocketLike {
-  binaryType?: string;
-  close(code?: number, reason?: string): void;
-  onclose: ((event: WebSocketCloseEvent) => void) | null;
-  onerror: ((event: unknown) => void) | null;
-  onmessage: ((event: WebSocketMessageEvent) => void) | null;
-  onopen: (() => void) | null;
-  readonly readyState: number;
-  send(data: string): void;
-  /** Node.js extension used when a failed connection cannot close gracefully. */
-  terminate?(): void;
-}
-⋮----
-close(code?: number, reason?: string): void;
-⋮----
-send(data: string): void;
-/** Node.js extension used when a failed connection cannot close gracefully. */
-terminate?(): void;
-⋮----
-/** SDK-owned types keep Node's emitter declarations out of browser consumers. */
-export interface EventEmitterLike<
-  TEvents extends { [K in keyof TEvents]: unknown[] },
-> {
-  addListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  on<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  once<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  prependListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  off<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  removeListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  removeAllListeners(event?: keyof TEvents): this;
-  setMaxListeners(count: number): this;
-  getMaxListeners(): number;
-  listeners<K extends keyof TEvents>(
-    event: K,
-  ): Array<(...args: TEvents[K]) => void>;
-  rawListeners<K extends keyof TEvents>(
-    event: K,
-  ): Array<(...args: TEvents[K]) => void>;
-  emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
-  listenerCount<K extends keyof TEvents>(
-    event: K,
-    listener?: (...args: TEvents[K]) => void,
-  ): number;
-  eventNames(): Array<keyof TEvents>;
-}
-⋮----
-addListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-on<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-once<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-prependListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-off<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-removeListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-removeAllListeners(event?: keyof TEvents): this;
-setMaxListeners(count: number): this;
-getMaxListeners(): number;
-listeners<K extends keyof TEvents>(
-    event: K,
-): Array<(...args: TEvents[K])
-rawListeners<K extends keyof TEvents>(
-    event: K,
-): Array<(...args: TEvents[K])
-emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
-listenerCount<K extends keyof TEvents>(
-    event: K,
-    listener?: (...args: TEvents[K]) => void,
-  ): number;
-eventNames(): Array<keyof TEvents>;
-⋮----
-export interface EventEmitterConstructor {
-  new <
-    TEvents extends { [K in keyof TEvents]: unknown[] },
-  >(): EventEmitterLike<TEvents>;
-}
-⋮----
-export interface WebSocketConstructor {
-  new (url: string): WebSocketLike;
-  readonly CLOSED?: number;
-  readonly CLOSING?: number;
-  readonly CONNECTING?: number;
-  readonly OPEN?: number;
-}
-
-================
-File: src/index.ts
-================
-
-
-================
-File: .nvmrc
-================
-v24.22.3
-
-================
-File: tsconfig.extensions.json
-================
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "declaration": false,
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "noEmit": true
-  },
-  "include": ["src/**/*.*", "examples/**/*.ts"],
-  "exclude": ["node_modules", "dist", "examples/apidoc", "examples/tstests"]
-}
-
-================
-File: examples/Rest/rest-cancel-open-orders.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Cancel every open order on the authenticated account.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-cancel-open-orders.ts
- */
-⋮----
-// testnet: true,
-⋮----
-async function main()
-
-================
-File: examples/Rest/rest-limit-order.ts
-================
-import {
-  type ExchangeResponse,
-  type OrderResponseData,
-  RestClient,
-} from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Place a far-from-market GTC limit, look it up by oid and client order id,
- * then cancel by cloid. Hyperliquid requires a minimum order value of $10.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-limit-order.ts
- */
-⋮----
-// testnet: true,
-⋮----
-function firstRestingOid(
-  result: ExchangeResponse<OrderResponseData>,
-): number | undefined
-⋮----
-async function main()
-
-================
-File: examples/Rest/rest-market-order.ts
-================
-import {
-  type ExchangeResponse,
-  type OrderResponseData,
-  RestClient,
-} from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * CEX-style market order helpers. submitMarketOrder() loads the midpoint,
- * applies maxSlippage (default 5%), rounds, and sends an IOC order.
- *
- * WARNING: this submits a real order, then tries to close it.
- * Size is just above Hyperliquid's $10 minimum so a small account can run it.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-market-order.ts
- */
-⋮----
-// testnet: true,
-⋮----
-function describeOrder(result: ExchangeResponse<OrderResponseData>): unknown
-⋮----
-async function main()
-⋮----
-// Reject the request if it cannot be sent quickly.
-⋮----
-// Looks up the BTC perpetual position, infers buy/sell from signed size,
-// and submits a reduce-only IOC. Omit size to close the full position.
-
-================
-File: examples/Rest/rest-private.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Private Info reads. These attach your account address and do not L1-sign.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-private.ts
- *
- * If the key is an API/agent wallet, also pass the master account:
- * HYPERLIQUID_ACCOUNT_ADDRESS='0x...'
- */
-⋮----
-// Optional: if this is an API/agent wallet, pass the master/sub account:
-// accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS,
-// testnet: true,
-⋮----
-async function main()
-⋮----
-// Trading examples live in the other Rest/*.ts files. Those submit real
-// testnet orders. Start there only after this read path works.
-
-================
-File: examples/Rest/rest-public.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Public Info calls do not need a private key.
- *
- * npx tsx examples/Rest/rest-public.ts
- */
-⋮----
-// Use testnet instead:
-// const client = new RestClient({ testnet: true });
-⋮----
-async function main()
-⋮----
-// nSigFigs is optional aggregation. Some nSigFigs+mantissa combos 500 on
-// Hyperliquid's side; start with nSigFigs alone.
-⋮----
-// Info remaps pair aliases like the official Python SDK: HYPE/USDC -> @107.
-// PURR/USDC stays PURR/USDC because that is the universe name.
-
-================
-File: examples/Rest/rest-rounding.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Hyperliquid tick/lot rules, for when you send raw submitOrder() wires.
- *
- * submitMarketOrder() already rounds size down and builds the IOC protection
- * price. Use this example when you need the same rules for a manual wire.
- *
- * Prices: 5 significant figures, at most 6 (perp) or 8 (spot) minus szDecimals.
- * Integer prices are always allowed.
- *
- * npx tsx examples/Rest/rest-rounding.ts
- */
-⋮----
-function roundPrice(
-  px: number,
-  szDecimals: number,
-  maxDecimals: number,
-): number
-⋮----
-async function main()
-
-================
-File: examples/Rest/rest-schedule-cancel.ts
-================
-import {
-  type ExchangeResponse,
-  type OrderResponseData,
-  RestClient,
-} from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Dead-man's switch: place a resting limit, then schedule cancel-all after 10s.
- * Hyperliquid only enables this after $1M traded volume; the example still
- * places and cancels the limit so the order path is exercised either way.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-schedule-cancel.ts
- */
-⋮----
-// testnet: true,
-⋮----
-function firstRestingOid(
-  result: ExchangeResponse<OrderResponseData>,
-): number | undefined
-⋮----
-async function main()
-
-================
-File: examples/Rest/rest-spot-order.ts
-================
-import {
-  type ExchangeResponse,
-  type OrderResponseData,
-  RestClient,
-} from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Spot limit order on PURR/USDC. Spot size is always the base asset quantity.
- * Hyperliquid requires a minimum order value of 10 USDC.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-spot-order.ts
- */
-⋮----
-// testnet: true,
-⋮----
-function firstRestingOid(
-  result: ExchangeResponse<OrderResponseData>,
-): number | undefined
-⋮----
-async function main()
-⋮----
-// Numeric spot IDs also work. @107 is the HYPE/USDC alias on mainnet;
-// testnet IDs differ. Prefer the pair name.
-// const other = await client.submitLimitOrder({
-//   price: '12',
-//   side: 'buy',
-//   size: '1',
-//   symbol: '@8',
-// });
-
-================
-File: examples/Rest/rest-tpsl.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Take-profit / stop-loss via native wire orders.
- *
- * 1. A standalone reduce-only stop.
- * 2. A grouped entry + TP + SL (`grouping: 'normalTpsl'`).
- *
- * WARNING: this submits real orders. Prices are far from typical ETH mids so
- * the entry should rest. Cancel leftovers if you stop the script.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-tpsl.ts
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-tpsl.ts --is_buy
- */
-⋮----
-// testnet: true,
-⋮----
-async function main()
-
-================
 File: src/types/websockets/ws-events.ts
 ================
 import type { WsKey } from './ws-general.js';
@@ -1554,7 +1554,7 @@ File: jsr.json
 ================
 {
   "name": "@siebly/hyperliquid-api",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "exports": "./src/index.ts",
   "imports": {
@@ -7561,6 +7561,7 @@ File: package.json
     "hyperliquid websocket",
     "hyperliquid sdk",
     "hyperliquid typescript sdk",
+    "hyperliquid javascript sdk",
     "hyperliquid react native",
     "hip-3",
     "algo trading",
@@ -7579,7 +7580,8 @@ File: package.json
     "trading bots",
     "cryptocurrency",
     "siebly",
-    "siebly.io"
+    "siebly.io",
+    "siebly.com"
   ],
   "funding": {
     "type": "individual",
@@ -7645,7 +7647,7 @@ ws.on('message', (event) => {
 await ws.subscribe({ type: 'l2Book', coin: 'BTC' });
 ```
 
-Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://sieblyio.github.io/docs/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
+Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://docs.siebly.com/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
 
 If this SDK saves you time, a star on GitHub helps others find it.
 
@@ -7738,13 +7740,13 @@ Our complete Hyperliquid SDK supports all the major JavaScript runtimes. For max
 
 | Runtime                    | Details                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/hyperliquid/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/hyperliquid/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
-| Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
-| Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
-| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
-| Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
+| Backend (trading bots)     | Using [Node.js and JavaScript](https://docs.siebly.com/hyperliquid/environments/node.html), [Node.js and TypeScript](https://docs.siebly.com/hyperliquid/environments/typescript.html), [Bun](https://docs.siebly.com/hyperliquid/environments/bun.html), or [Deno](https://docs.siebly.com/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
+| Frontend / Web Development | Using [React with Vite](https://docs.siebly.com/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://docs.siebly.com/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
+| Next.js App Router         | Using the [Next.js App Router](https://docs.siebly.com/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://docs.siebly.com/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
+| Cloudflare Workers         | [Cloudflare Workers](https://docs.siebly.com/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
 
-Refer to [runtime compatibility](https://sieblyio.github.io/docs/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
+Refer to [runtime compatibility](https://docs.siebly.com/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
 
 ### Coming from Other SDKs or AI-Written Code
 
@@ -7772,7 +7774,7 @@ Code written from memory by AI assistants, or ported from other Hyperliquid or e
 
 ## Documentation
 
-The [Hyperliquid SDK documentation](https://sieblyio.github.io/docs/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc).
+The [Hyperliquid SDK documentation](https://docs.siebly.com/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc), alongside the walkthrough on [siebly.com](https://siebly.com/sdk/hyperliquid/javascript/tutorial).
 
 **Hyperliquid exchange API reference**
 
@@ -8350,7 +8352,7 @@ The npm package includes ES module and CommonJS builds. You do not need to build
 
 ### Vite and React
 
-Use the [Vite guide](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html) or [React guide](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
+Use the [Vite guide](https://docs.siebly.com/hyperliquid/environments/vite.html) or [React guide](https://docs.siebly.com/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
 
 The Vite example uses the package's browser entry points without extra bundler aliases or polyfills. These browser examples use public Hyperliquid REST data and WebSocket subscriptions. Keep raw private keys and API credentials server-side. Browser applications can sign through the connected wallet client shown above.
 
@@ -8358,11 +8360,11 @@ Browser REST requests also depend on Hyperliquid's CORS policy. If a request is 
 
 ### Next.js and server-side requests
 
-The [Next.js guide](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
+The [Next.js guide](https://docs.siebly.com/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
 
 ### React Native and Expo
 
-Follow the [Expo guide](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
+Follow the [Expo guide](https://docs.siebly.com/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
 
 ### Standalone Webpack bundle
 
