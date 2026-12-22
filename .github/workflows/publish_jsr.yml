@@ -43,6 +43,7 @@ jobs:
           node <<'NODE'
           const { readdirSync, readFileSync, writeFileSync } = require('node:fs');
           const { join } = require('node:path');
+          const { builtinModules } = require('node:module');
 
           const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
           const pkg = readJson('package.json');
@@ -62,6 +63,7 @@ jobs:
 
           // Imports: map every bare specifier used in src/ to a versioned npm: specifier,
           // taking the range from package.json so dependency bumps cannot drift.
+          // Bare Node.js built-ins that are not npm dependencies map to node: specifiers.
           const sourceFiles = [];
           const walk = (dir) => {
             for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -72,15 +74,24 @@ jobs:
           };
           walk('src');
 
-          const specifierPattern =
-            /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
+          // Static imports and re-exports (statements start a line, so text inside
+          // strings, template literals and JSDoc comments is ignored), side-effect
+          // imports and dynamic import() calls.
+          const specifierPatterns = [
+            /^[ \t]*(?:import|export)\b[^;'"`]*?\bfrom\s*['"]([^'"]+)['"]/gm,
+            /^[ \t]*import\s*['"]([^'"]+)['"]/gm,
+            /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+          ];
           const bareSpecifiers = new Set();
           for (const file of sourceFiles) {
-            for (const match of readFileSync(file, 'utf8').matchAll(specifierPattern)) {
-              const specifier = match[1];
-              if (/^[./#]/.test(specifier)) continue;
-              if (/^(node|npm|jsr|data|bun|https?):/.test(specifier)) continue;
-              bareSpecifiers.add(specifier);
+            const source = readFileSync(file, 'utf8');
+            for (const pattern of specifierPatterns) {
+              for (const match of source.matchAll(pattern)) {
+                const specifier = match[1];
+                if (/^[./#]/.test(specifier)) continue;
+                if (/^(node|npm|jsr|data|bun|https?):/.test(specifier)) continue;
+                bareSpecifiers.add(specifier);
+              }
             }
           }
 
@@ -94,6 +105,11 @@ jobs:
           for (const specifier of [...bareSpecifiers].sort()) {
             const name = packageNameOf(specifier);
             const range = declared[name];
+            if (!range && builtinModules.includes(name)) {
+              // Bare Node.js built-in (for example 'events' or 'https'): map it to node:
+              imports[specifier] = `node:${specifier}`;
+              continue;
+            }
             if (!range) {
               console.error(`No dependency or peer dependency "${name}" in package.json for import "${specifier}"`);
               failed = true;
