@@ -44,7 +44,7 @@ ws.on('message', (event) => {
 await ws.subscribe({ type: 'l2Book', coin: 'BTC' });
 ```
 
-Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://sieblyio.github.io/docs/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
+Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://docs.siebly.com/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
 
 If this SDK saves you time, a star on GitHub helps others find it.
 
@@ -137,13 +137,13 @@ Our complete Hyperliquid SDK supports all the major JavaScript runtimes. For max
 
 | Runtime                    | Details                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/hyperliquid/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/hyperliquid/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
-| Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
-| Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
-| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
-| Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
+| Backend (trading bots)     | Using [Node.js and JavaScript](https://docs.siebly.com/hyperliquid/environments/node.html), [Node.js and TypeScript](https://docs.siebly.com/hyperliquid/environments/typescript.html), [Bun](https://docs.siebly.com/hyperliquid/environments/bun.html), or [Deno](https://docs.siebly.com/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
+| Frontend / Web Development | Using [React with Vite](https://docs.siebly.com/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://docs.siebly.com/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
+| Next.js App Router         | Using the [Next.js App Router](https://docs.siebly.com/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://docs.siebly.com/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
+| Cloudflare Workers         | [Cloudflare Workers](https://docs.siebly.com/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
 
-Refer to [runtime compatibility](https://sieblyio.github.io/docs/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
+Refer to [runtime compatibility](https://docs.siebly.com/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
 
 ### Coming from Other SDKs or AI-Written Code
 
@@ -171,7 +171,7 @@ Code written from memory by AI assistants, or ported from other Hyperliquid or e
 
 ## Documentation
 
-The [Hyperliquid SDK documentation](https://sieblyio.github.io/docs/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc).
+The [Hyperliquid SDK documentation](https://docs.siebly.com/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc), alongside the walkthrough on [siebly.com](https://siebly.com/sdk/hyperliquid/javascript/tutorial).
 
 **Hyperliquid exchange API reference**
 
@@ -749,7 +749,7 @@ The npm package includes ES module and CommonJS builds. You do not need to build
 
 ### Vite and React
 
-Use the [Vite guide](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html) or [React guide](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
+Use the [Vite guide](https://docs.siebly.com/hyperliquid/environments/vite.html) or [React guide](https://docs.siebly.com/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
 
 The Vite example uses the package's browser entry points without extra bundler aliases or polyfills. These browser examples use public Hyperliquid REST data and WebSocket subscriptions. Keep raw private keys and API credentials server-side. Browser applications can sign through the connected wallet client shown above.
 
@@ -757,11 +757,11 @@ Browser REST requests also depend on Hyperliquid's CORS policy. If a request is 
 
 ### Next.js and server-side requests
 
-The [Next.js guide](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
+The [Next.js guide](https://docs.siebly.com/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
 
 ### React Native and Expo
 
-Follow the [Expo guide](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
+Follow the [Expo guide](https://docs.siebly.com/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
 
 ### Standalone Webpack bundle
 

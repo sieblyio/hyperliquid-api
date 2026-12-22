@@ -69,7 +69,6 @@ examples/
       ws-api-client.ts
     ws-private.ts
     ws-public.ts
-  hyperliquid-examples-nodejs.md
   README.md
 scripts/
   clean.mjs
@@ -99,7 +98,6 @@ src/
 .prettierrc
 eslint.config.cjs
 jest.config.cjs
-jsr.json
 LICENSE.md
 package.json
 README.md
@@ -112,6 +110,68 @@ tsconfig.linting.json
 ================================================================
 Files
 ================================================================
+
+================
+File: examples/Rest/rest-trailing-stop.ts
+================
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Place a reduce-only trailing stop for an existing ETH long on testnet.
+ * Trailing stops are available for perpetuals only.
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='<testnet-private-key>' npx tsx examples/Rest/rest-trailing-stop.ts
+ */
+⋮----
+async function main()
+⋮----
+// For a fixed price distance, use retracement: { px: '100' }.
+
+================
+File: examples/Rest/rest-viem-signer.ts
+================
+import { createWalletClient, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+⋮----
+import { RestClient } from '../../src/index.js';
+⋮----
+// or
+// import { RestClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Use a viem account as the signer instead of passing a private key.
+ *
+ * Wallet services such as Privy, Turnkey, Dynamic and Openfort can give you a
+ * viem account for an embedded or server wallet. Pass that account as
+ * `signer` in the same way. The key never has to reach this code.
+ *
+ * viem is not installed with this SDK. Add it to your own project:
+ * npm install viem
+ *
+ * Unix:
+ * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-viem-signer.ts
+ *
+ * If the key is an API/agent wallet, also pass the master account:
+ * HYPERLIQUID_ACCOUNT_ADDRESS='0x...'
+ */
+⋮----
+// Any viem LocalAccount works here, including one from a wallet service.
+⋮----
+// Optional: if this is an API/agent wallet, pass the master/sub account:
+// accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS,
+// testnet: true,
+⋮----
+// A viem WalletClient created with an account can be passed as the signer too.
+⋮----
+async function main()
+⋮----
+// Signed actions such as orders, cancels, transfers and withdrawals all
+// go through the viem signer. This cancel is signed by the WalletClient
+// and changes nothing unless you have an order with this client order id.
 
 ================
 File: scripts/clean.mjs
@@ -239,1002 +299,6 @@ File: tsconfig.linting.json
     "eslint.config.cjs",
     "jest.config.cjs"
   ]
-}
-
-================
-File: examples/Rest/rest-trailing-stop.ts
-================
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Place a reduce-only trailing stop for an existing ETH long on testnet.
- * Trailing stops are available for perpetuals only.
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='<testnet-private-key>' npx tsx examples/Rest/rest-trailing-stop.ts
- */
-⋮----
-async function main()
-⋮----
-// For a fixed price distance, use retracement: { px: '100' }.
-
-================
-File: examples/Rest/rest-viem-signer.ts
-================
-import { createWalletClient, http } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
-⋮----
-import { RestClient } from '../../src/index.js';
-⋮----
-// or
-// import { RestClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Use a viem account as the signer instead of passing a private key.
- *
- * Wallet services such as Privy, Turnkey, Dynamic and Openfort can give you a
- * viem account for an embedded or server wallet. Pass that account as
- * `signer` in the same way. The key never has to reach this code.
- *
- * viem is not installed with this SDK. Add it to your own project:
- * npm install viem
- *
- * Unix:
- * HYPERLIQUID_PRIVATE_KEY='0xabc' npx tsx examples/Rest/rest-viem-signer.ts
- *
- * If the key is an API/agent wallet, also pass the master account:
- * HYPERLIQUID_ACCOUNT_ADDRESS='0x...'
- */
-⋮----
-// Any viem LocalAccount works here, including one from a wallet service.
-⋮----
-// Optional: if this is an API/agent wallet, pass the master/sub account:
-// accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS,
-// testnet: true,
-⋮----
-// A viem WalletClient created with an account can be passed as the signer too.
-⋮----
-async function main()
-⋮----
-// Signed actions such as orders, cancels, transfers and withdrawals all
-// go through the viem signer. This cancel is signed by the WalletClient
-// and changes nothing unless you have an order with this client order id.
-
-================
-File: examples/hyperliquid-examples-nodejs.md
-================
-# **Hyperliquid API Examples** - Node.js, JavaScript & TypeScript SDK for Hyperliquid REST APIs & WebSockets
-
-This page collects short, copy-ready examples for `@siebly/hyperliquid-api`, the Node.js, JavaScript and TypeScript SDK for the Hyperliquid Info API, Exchange API, WebSocket subscriptions and WebSocket POST API. Each snippet is a complete file. Runnable versions live in [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/).
-
-- [Hyperliquid API documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api) - official Hyperliquid API docs
-- [SDK docs](https://sieblyio.github.io/docs/hyperliquid/) - guides and the full API reference
-- [JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) - a longer walkthrough
-
-## Installation
-
-```bash
-npm install @siebly/hyperliquid-api
-```
-
-The SDK works with `import` and `require`, and ships its own TypeScript types.
-
-## Create a client
-
-### Public client (no key)
-
-Info calls such as mids, order books, candles and metadata do not need a key.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-// Testnet:
-// const client = new RestClient({ testnet: true });
-```
-
-### Private client (private key)
-
-Exchange actions are signed locally with your private key. Nothing is sent to Hyperliquid except the signature.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-  // testnet: true,
-});
-```
-
-### API wallet (agent wallet) client
-
-If the key belongs to an API wallet approved for your account, pass the master account (or sub-account) address as `accountAddress`. Info reads and signed actions then target that account.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!, // API wallet key
-  accountAddress: process.env.HYPERLIQUID_ACCOUNT_ADDRESS!, // master account
-});
-```
-
-### Trade on behalf of a vault
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-  vaultAddress: process.env.HYPERLIQUID_VAULT_ADDRESS!,
-});
-```
-
-## Info API (market data)
-
-### Get mid prices for all coins
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const mids = await client.getAllMids();
-console.log('BTC mid:', mids.BTC);
-console.log('ETH mid:', mids.ETH);
-```
-
-### Get the L2 order book
-
-`levels[0]` holds bids and `levels[1]` holds asks. `nSigFigs` is optional aggregation.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const book = await client.getOrderBook({ coin: 'BTC', nSigFigs: 5 });
-console.log('best bid:', book?.levels[0]?.[0]);
-console.log('best ask:', book?.levels[1]?.[0]);
-```
-
-### Get candles (OHLCV)
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const candles = await client.getCandles({
-  coin: 'ETH',
-  interval: '1h',
-  startTime: Date.now() - 24 * 60 * 60_000,
-});
-console.log('candles:', candles.length, candles.at(-1));
-```
-
-### Get recent trades
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const trades = await client.getRecentTrades({ coin: 'BTC' });
-console.log(trades);
-```
-
-### Get perp and spot metadata
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const [perpMeta, spotMeta] = await Promise.all([
-  client.getPerpMetadata(),
-  client.getSpotMetadata(),
-]);
-console.log('perps:', perpMeta.universe.map((row) => row.name).slice(0, 10));
-console.log('spot pairs:', spotMeta.universe.length);
-```
-
-### Resolve a symbol to an asset id and size decimals
-
-Spot pairs such as `HYPE/USDC` map to `@<index>` coins on the Info API. `resolveAsset()` and `nameToCoin()` do the lookup for you.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const asset = await client.resolveAsset('HYPE/USDC');
-console.log(asset.assetId, asset.canonicalName, asset.kind, asset.szDecimals);
-
-const coin = await client.nameToCoin('HYPE/USDC');
-console.log('Info API coin name:', coin);
-```
-
-### Get funding rate history and predicted funding
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const history = await client.getFundingHistory({
-  coin: 'ETH',
-  startTime: Date.now() - 24 * 60 * 60_000,
-});
-console.log('last funding:', history.at(-1));
-
-const predicted = await client.getPredictedFundingRates();
-console.log('predicted funding entries:', predicted.length);
-```
-
-### Get exchange status
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-console.log(await client.getExchangeStatus());
-```
-
-## Info API (account data)
-
-Account reads use the client's account address by default. Pass `user` to read any public address.
-
-### Get spot and perp balances in one call
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const balances = await client.getBalances();
-console.log('spot balances:', balances.spot.balances);
-console.log('perp withdrawable:', balances.perp.withdrawable);
-console.log('perp positions:', balances.perp.assetPositions);
-```
-
-### Get positions and margin summary for any address
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-
-const summary = await client.getPerpAccountSummary({
-  user: '0x4529cB8C5A97D33ceD674970218DCC2312ef689C',
-});
-for (const entry of summary.assetPositions) {
-  console.log(entry.position.coin, entry.position.szi, entry.position.leverage);
-}
-```
-
-### Get open orders, fills and order status
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const openOrders = await client.getOpenOrders();
-console.log('open orders:', openOrders);
-
-const fills = await client.getUserFillsByTime({
-  startTime: Date.now() - 7 * 24 * 60 * 60_000,
-});
-console.log('fills this week:', fills.length);
-
-// Look up by numeric order id or by client order id (cloid)
-const status = await client.getOrderStatus({
-  oid: '0x00000000000000000000000000000001',
-});
-console.log(status);
-```
-
-### Get funding payments and ledger updates
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const funding = await client.getUserFundingHistory({
-  startTime: Date.now() - 7 * 24 * 60 * 60_000,
-});
-console.log('funding payments:', funding.length);
-
-const ledger = await client.getUserNonFundingLedgerUpdates({
-  startTime: Date.now() - 30 * 24 * 60 * 60_000,
-});
-console.log('deposits, withdrawals and transfers:', ledger.length);
-```
-
-### Check your request rate limit
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-console.log(await client.getUserRateLimit());
-```
-
-## Exchange API (trading)
-
-Order helpers take a symbol (`'ETH'`, `'PURR/USDC'`), a side and string prices and sizes. Hyperliquid has a minimum order value of $10.
-
-### Place a limit order (GTC) with a client order id
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const result = await client.submitLimitOrder({
-  symbol: 'ETH',
-  side: 'buy',
-  price: '1100',
-  size: '0.01',
-  clientOrderId: '0x00000000000000000000000000000001',
-  // timeInForce: 'IOC',
-  // postOnly: true, // ALO
-  // reduceOnly: true,
-});
-
-if (result.status === 'ok') {
-  const status = result.response.data?.statuses[0];
-  if (status && 'resting' in status) {
-    console.log('resting oid:', status.resting.oid);
-  } else {
-    console.log('status:', status);
-  }
-}
-```
-
-### Place a market order and close a position
-
-`submitMarketOrder()` sends an aggressive IOC limit with slippage protection. `submitMarketClose()` reads your position, picks the side and sends a reduce-only IOC. Omit `size` to close the full position.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const opened = await client.submitMarketOrder(
-  { symbol: 'BTC', side: 'buy', size: '0.00015' },
-  { expiresAfter: Date.now() + 10_000 }, // reject if not processed in 10s
-);
-console.log(JSON.stringify(opened, null, 2));
-
-const closed = await client.submitMarketClose({ symbol: 'BTC' });
-console.log(JSON.stringify(closed, null, 2));
-```
-
-### Place a spot order
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const spot = await client.submitLimitOrder({
-  symbol: 'PURR/USDC',
-  side: 'buy',
-  price: '0.01',
-  size: '1100',
-});
-console.log(JSON.stringify(spot, null, 2));
-```
-
-### Place an entry with take profit and stop loss (normalTpsl)
-
-`submitOrder()` takes Hyperliquid order wires. `a` accepts a symbol or numeric asset id.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const grouped = await client.submitOrder({
-  grouping: 'normalTpsl',
-  orders: [
-    { a: 'ETH', b: true, p: '1100', r: false, s: '0.01', t: { limit: { tif: 'Gtc' } } },
-    {
-      a: 'ETH', b: false, p: '1300', r: true, s: '0.01',
-      t: { trigger: { isMarket: true, tpsl: 'tp', triggerPx: '1300' } },
-    },
-    {
-      a: 'ETH', b: false, p: '900', r: true, s: '0.01',
-      t: { trigger: { isMarket: true, tpsl: 'sl', triggerPx: '1000' } },
-    },
-  ],
-});
-console.log(JSON.stringify(grouped, null, 2));
-```
-
-### Place a trailing stop
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const asset = await client.resolveAsset('ETH');
-const trailing = await client.submitTrailingStop({
-  asset: asset.assetId,
-  isBuy: false,
-  sz: '0.01',
-  reduceOnly: true,
-  retracement: { pct: '1.5%' }, // or { px: '100' } for a fixed distance
-  activationPx: null,
-});
-console.log(JSON.stringify(trailing, null, 2));
-```
-
-### Modify a resting order
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const modified = await client.modifyOrder({
-  oid: 123456789, // or a client order id string
-  order: { a: 'ETH', b: true, p: '1150', r: false, s: '0.01', t: { limit: { tif: 'Gtc' } } },
-});
-console.log(modified);
-```
-
-### Cancel orders by order id or client order id
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-// By numeric order id
-await client.cancelOrders({ cancels: [{ a: 'ETH', o: 123456789 }] });
-
-// By client order id
-await client.cancelOrdersByClientOrderId({
-  cancels: [{ asset: 'ETH', cloid: '0x00000000000000000000000000000001' }],
-});
-```
-
-### Cancel every open order
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-const openOrders = await client.getOpenOrders();
-if (openOrders.length) {
-  const result = await client.cancelOrders({
-    cancels: openOrders.map((order) => ({ a: order.coin, o: order.oid })),
-  });
-  console.log(result);
-}
-```
-
-### Dead man's switch (schedule cancel)
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-// Cancel all open orders if no new schedule arrives within 60 seconds
-await client.setCancelAllAfter({ time: Date.now() + 60_000 });
-```
-
-### Set leverage and isolated margin
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-await client.updateLeverage({ asset: 'ETH', isCross: true, leverage: 5 });
-await client.updateLeverage({ asset: 'ETH', isCross: false, leverage: 3 });
-
-// Add 1 USDC of margin to an isolated ETH long
-await client.updateIsolatedMargin({ asset: 'ETH', isBuy: true, ntli: 1 });
-```
-
-### TWAP order
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-// Buy 0.1 ETH over 30 minutes, not reduce-only, with randomised slices
-const twap = await client.submitTwapOrder({ a: 'ETH', b: true, s: '0.1', r: false, m: 30, t: true });
-console.log(JSON.stringify(twap, null, 2));
-```
-
-## Transfers and API wallets
-
-These are user-signed actions and must be signed by the main wallet key, not an API wallet.
-
-### Approve an API wallet (agent)
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!, // main wallet
-});
-
-await client.approveApiWallet({
-  agentAddress: '0xYourApiWalletAddress',
-  agentName: 'my-bot',
-});
-```
-
-### Move USDC between spot and perp, send USDC, withdraw
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-await client.transferUsdBetweenSpotAndPerp({ amount: '10', toPerp: true });
-await client.sendUsd({ destination: '0xRecipientAddress', amount: '5' });
-await client.withdrawUsd({ destination: '0xYourArbitrumAddress', amount: '5' });
-```
-
-## WebSockets
-
-### Subscribe to public market data
-
-The client connects on the first `subscribe()`, sends heartbeats, reconnects automatically and resubscribes after a reconnect. On a slow network, raise `connectionTimeout` if the first connection attempt times out.
-
-```typescript
-import { WebsocketClient } from '@siebly/hyperliquid-api';
-
-const ws = new WebsocketClient({
-  // Optional: allow a slower WebSocket handshake (milliseconds)
-  connectionTimeout: 5000,
-});
-
-ws.on('message', (event) => {
-  if (event.channel === 'allMids') {
-    console.log('BTC mid:', event.data.mids.BTC);
-  } else if (event.channel === 'l2Book') {
-    console.log('book:', event.data.coin, event.data.levels[0]?.[0], event.data.levels[1]?.[0]);
-  } else {
-    console.log(event.channel, event.data);
-  }
-});
-ws.on('response', (event) => console.log('ack:', event.channel, event.data));
-ws.on('reconnected', ({ wsKey }) => console.log('reconnected', wsKey));
-ws.on('exception', (event) => console.error('ws error:', event));
-
-await ws.subscribe([
-  { type: 'allMids' },
-  { type: 'l2Book', coin: 'ETH' },
-  { type: 'trades', coin: 'BTC' },
-  { type: 'candle', coin: 'ETH', interval: '1m' },
-  { type: 'bbo', coin: 'ETH' },
-  { type: 'activeAssetCtx', coin: 'BTC' },
-]);
-```
-
-### Subscribe to account updates (fills, orders)
-
-Account streams are keyed by address and need no private key.
-
-```typescript
-import { WebsocketClient } from '@siebly/hyperliquid-api';
-
-const user = process.env.HYPERLIQUID_ADDRESS!;
-const ws = new WebsocketClient({ connectionTimeout: 5000 });
-
-ws.on('message', (event) => {
-  if (event.channel === 'userFills') {
-    console.log('fills:', event.data.isSnapshot, event.data.fills);
-  } else if (event.channel === 'orderUpdates') {
-    console.log('orders:', event.data);
-  }
-});
-
-await ws.subscribe([
-  { type: 'userFills', user },
-  { type: 'orderUpdates', user },
-  { type: 'userEvents', user },
-  { type: 'clearinghouseState', user },
-]);
-
-process.once('SIGINT', () => ws.closeAll());
-```
-
-### Unsubscribe
-
-```typescript
-import { WebsocketClient } from '@siebly/hyperliquid-api';
-
-const ws = new WebsocketClient({ connectionTimeout: 5000 });
-
-await ws.subscribe({ type: 'trades', coin: 'BTC' });
-// later
-await ws.unsubscribe({ type: 'trades', coin: 'BTC' });
-ws.closeAll();
-```
-
-## WebSocket API (POST over WebSocket)
-
-`WebsocketAPIClient` has the same methods as `RestClient`, sent over one persistent WebSocket connection.
-
-```typescript
-import { WebsocketAPIClient } from '@siebly/hyperliquid-api';
-
-const wsApi = new WebsocketAPIClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-  connectionTimeout: 5000,
-});
-
-const mids = await wsApi.getAllMids();
-console.log('BTC mid:', mids.BTC);
-
-const order = await wsApi.submitLimitOrder({
-  symbol: 'ETH',
-  side: 'buy',
-  price: '1100',
-  size: '0.01',
-});
-console.log(JSON.stringify(order, null, 2));
-
-wsApi.close();
-```
-
-## Error handling
-
-Rejected requests throw. Order-level rejections come back inside `response.data.statuses` with an `error` string, so check both.
-
-```typescript
-import { RestClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient({
-  privateKey: process.env.HYPERLIQUID_PRIVATE_KEY!,
-});
-
-try {
-  const result = await client.submitLimitOrder({
-    symbol: 'ETH',
-    side: 'buy',
-    price: '1100',
-    size: '0.001', // below the $10 minimum
-  });
-  const status = result.status === 'ok' ? result.response.data?.statuses[0] : undefined;
-  if (status && 'error' in status) {
-    console.error('order rejected:', status.error);
-  }
-} catch (e) {
-  console.error('request failed:', e);
-}
-```
-
-## More
-
-- Every method: [docs/endpointFunctionList.md](../docs/endpointFunctionList.md)
-- Quickstart guide: [docs/HYPERLIQUID_SDK_QUICKSTART_GUIDE.md](../docs/HYPERLIQUID_SDK_QUICKSTART_GUIDE.md)
-- Runnable scripts: [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/)
-
-================
-File: scripts/postbuild.mjs
-================
-async function copySourceDeclarations(directory)
-
-================
-File: src/types/request/info.types.ts
-================
-export interface AccountRequest {
-  user?: string;
-}
-⋮----
-export interface AccountDexRequest extends AccountRequest {
-  /** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
-  dex?: string;
-}
-⋮----
-/** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
-⋮----
-export interface UserRequest {
-  user: string;
-}
-⋮----
-export interface TimeRangeRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetCandlesRequest {
-  coin: string;
-  endTime?: number;
-  interval:
-    | '1d'
-    | '12h'
-    | '15m'
-    | '1h'
-    | '1m'
-    | '2h'
-    | '30m'
-    | '3d'
-    | '3m'
-    | '4h'
-    | '5m'
-    | '8h'
-    | '1w'
-    | '1M';
-  startTime: number;
-}
-⋮----
-export interface GetOrderBookRequest {
-  coin: string;
-  mantissa?: 1 | 2 | 5 | null;
-  nSigFigs?: 2 | 3 | 4 | 5 | null;
-}
-⋮----
-export interface GetUserFillsRequest extends AccountRequest {
-  aggregateByTime?: boolean;
-}
-⋮----
-export interface GetUserFillsByTimeRequest extends TimeRangeRequest {
-  aggregateByTime?: boolean;
-  reversed?: boolean;
-  startTime: number;
-}
-⋮----
-export interface GetUserFundingHistoryRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetFundingHistoryRequest {
-  coin: string;
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetUserNonFundingLedgerUpdatesRequest extends AccountRequest {
-  endTime?: number;
-  startTime?: number;
-}
-⋮----
-export interface GetOrderStatusRequest extends AccountRequest {
-  /** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
-  oid: number | string;
-}
-⋮----
-/** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
-⋮----
-export interface GetUserTwapSliceFillsByTimeRequest extends AccountRequest {
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetUserBorrowLendInterestRequest extends AccountRequest {
-  endTime?: number;
-  startTime: number;
-}
-⋮----
-export interface GetMaxBuilderFeeRequest extends AccountRequest {
-  builder: string;
-}
-⋮----
-export interface GetPreTransferCheckRequest extends UserRequest {
-  source: string;
-}
-⋮----
-export interface GetVaultDetailsRequest {
-  user?: string;
-  vaultAddress: string;
-}
-
-================
-File: src/types/websockets/ws-portable.ts
-================
-export interface WebSocketMessageEvent {
-  data: ArrayBuffer | ArrayBufferView | Blob | string;
-}
-⋮----
-export interface WebSocketCloseEvent {
-  code?: number;
-  reason?: string;
-}
-⋮----
-export interface WebSocketLike {
-  binaryType?: string;
-  close(code?: number, reason?: string): void;
-  onclose: ((event: WebSocketCloseEvent) => void) | null;
-  onerror: ((event: unknown) => void) | null;
-  onmessage: ((event: WebSocketMessageEvent) => void) | null;
-  onopen: (() => void) | null;
-  readonly readyState: number;
-  send(data: string): void;
-  /** Node.js extension used when a failed connection cannot close gracefully. */
-  terminate?(): void;
-}
-⋮----
-close(code?: number, reason?: string): void;
-⋮----
-send(data: string): void;
-/** Node.js extension used when a failed connection cannot close gracefully. */
-terminate?(): void;
-⋮----
-/** SDK-owned types keep Node's emitter declarations out of browser consumers. */
-export interface EventEmitterLike<
-  TEvents extends { [K in keyof TEvents]: unknown[] },
-> {
-  addListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  on<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  once<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  prependListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  off<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  removeListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-  removeAllListeners(event?: keyof TEvents): this;
-  setMaxListeners(count: number): this;
-  getMaxListeners(): number;
-  listeners<K extends keyof TEvents>(
-    event: K,
-  ): Array<(...args: TEvents[K]) => void>;
-  rawListeners<K extends keyof TEvents>(
-    event: K,
-  ): Array<(...args: TEvents[K]) => void>;
-  emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
-  listenerCount<K extends keyof TEvents>(
-    event: K,
-    listener?: (...args: TEvents[K]) => void,
-  ): number;
-  eventNames(): Array<keyof TEvents>;
-}
-⋮----
-addListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-on<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-once<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-prependListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-off<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-removeListener<K extends keyof TEvents>(
-    event: K,
-    listener: (...args: TEvents[K]) => void,
-  ): this;
-removeAllListeners(event?: keyof TEvents): this;
-setMaxListeners(count: number): this;
-getMaxListeners(): number;
-listeners<K extends keyof TEvents>(
-    event: K,
-): Array<(...args: TEvents[K])
-rawListeners<K extends keyof TEvents>(
-    event: K,
-): Array<(...args: TEvents[K])
-emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
-listenerCount<K extends keyof TEvents>(
-    event: K,
-    listener?: (...args: TEvents[K]) => void,
-  ): number;
-eventNames(): Array<keyof TEvents>;
-⋮----
-export interface EventEmitterConstructor {
-  new <
-    TEvents extends { [K in keyof TEvents]: unknown[] },
-  >(): EventEmitterLike<TEvents>;
-}
-⋮----
-export interface WebSocketConstructor {
-  new (url: string): WebSocketLike;
-  readonly CLOSED?: number;
-  readonly CLOSING?: number;
-  readonly CONNECTING?: number;
-  readonly OPEN?: number;
-}
-
-================
-File: src/index.ts
-================
-
-
-================
-File: .nvmrc
-================
-v24.22.3
-
-================
-File: tsconfig.extensions.json
-================
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "declaration": false,
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "noEmit": true
-  },
-  "include": ["src/**/*.*", "examples/**/*.ts"],
-  "exclude": ["node_modules", "dist", "examples/apidoc", "examples/tstests"]
 }
 
 ================
@@ -1491,6 +555,117 @@ import { RestClient } from '../../src/index.js';
 async function main()
 
 ================
+File: scripts/postbuild.mjs
+================
+async function copySourceDeclarations(directory)
+
+================
+File: src/types/request/info.types.ts
+================
+export interface AccountRequest {
+  user?: string;
+}
+⋮----
+export interface AccountDexRequest extends AccountRequest {
+  /** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
+  dex?: string;
+}
+⋮----
+/** HIP-3 reads require the DEX name; omitted selects the default perp DEX. */
+⋮----
+export interface UserRequest {
+  user: string;
+}
+⋮----
+export interface TimeRangeRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetCandlesRequest {
+  coin: string;
+  endTime?: number;
+  interval:
+    | '1d'
+    | '12h'
+    | '15m'
+    | '1h'
+    | '1m'
+    | '2h'
+    | '30m'
+    | '3d'
+    | '3m'
+    | '4h'
+    | '5m'
+    | '8h'
+    | '1w'
+    | '1M';
+  startTime: number;
+}
+⋮----
+export interface GetOrderBookRequest {
+  coin: string;
+  mantissa?: 1 | 2 | 5 | null;
+  nSigFigs?: 2 | 3 | 4 | 5 | null;
+}
+⋮----
+export interface GetUserFillsRequest extends AccountRequest {
+  aggregateByTime?: boolean;
+}
+⋮----
+export interface GetUserFillsByTimeRequest extends TimeRangeRequest {
+  aggregateByTime?: boolean;
+  reversed?: boolean;
+  startTime: number;
+}
+⋮----
+export interface GetUserFundingHistoryRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetFundingHistoryRequest {
+  coin: string;
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetUserNonFundingLedgerUpdatesRequest extends AccountRequest {
+  endTime?: number;
+  startTime?: number;
+}
+⋮----
+export interface GetOrderStatusRequest extends AccountRequest {
+  /** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
+  oid: number | string;
+}
+⋮----
+/** Safe integer, decimal-digit string converted to one, or 0x plus 32 hex characters. */
+⋮----
+export interface GetUserTwapSliceFillsByTimeRequest extends AccountRequest {
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetUserBorrowLendInterestRequest extends AccountRequest {
+  endTime?: number;
+  startTime: number;
+}
+⋮----
+export interface GetMaxBuilderFeeRequest extends AccountRequest {
+  builder: string;
+}
+⋮----
+export interface GetPreTransferCheckRequest extends UserRequest {
+  source: string;
+}
+⋮----
+export interface GetVaultDetailsRequest {
+  user?: string;
+  vaultAddress: string;
+}
+
+================
 File: src/types/websockets/ws-events.ts
 ================
 import type { WsKey } from './ws-general.js';
@@ -1550,30 +725,161 @@ export type WebsocketResponseEvent<TWsKey extends string = WsKey> =
   | WebsocketPostResponseEvent<TWsKey>;
 
 ================
-File: jsr.json
+File: src/types/websockets/ws-portable.ts
+================
+export interface WebSocketMessageEvent {
+  data: ArrayBuffer | ArrayBufferView | Blob | string;
+}
+⋮----
+export interface WebSocketCloseEvent {
+  code?: number;
+  reason?: string;
+}
+⋮----
+export interface WebSocketLike {
+  binaryType?: string;
+  close(code?: number, reason?: string): void;
+  onclose: ((event: WebSocketCloseEvent) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+  onmessage: ((event: WebSocketMessageEvent) => void) | null;
+  onopen: (() => void) | null;
+  readonly readyState: number;
+  send(data: string): void;
+  /** Node.js extension used when a failed connection cannot close gracefully. */
+  terminate?(): void;
+}
+⋮----
+close(code?: number, reason?: string): void;
+⋮----
+send(data: string): void;
+/** Node.js extension used when a failed connection cannot close gracefully. */
+terminate?(): void;
+⋮----
+/** SDK-owned types keep Node's emitter declarations out of browser consumers. */
+export interface EventEmitterLike<
+  TEvents extends { [K in keyof TEvents]: unknown[] },
+> {
+  addListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  on<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  once<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  prependListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  prependOnceListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  off<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  removeListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+  removeAllListeners(event?: keyof TEvents): this;
+  setMaxListeners(count: number): this;
+  getMaxListeners(): number;
+  listeners<K extends keyof TEvents>(
+    event: K,
+  ): Array<(...args: TEvents[K]) => void>;
+  rawListeners<K extends keyof TEvents>(
+    event: K,
+  ): Array<(...args: TEvents[K]) => void>;
+  emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
+  listenerCount<K extends keyof TEvents>(
+    event: K,
+    listener?: (...args: TEvents[K]) => void,
+  ): number;
+  eventNames(): Array<keyof TEvents>;
+}
+⋮----
+addListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+on<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+once<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+prependListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+prependOnceListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+off<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+removeListener<K extends keyof TEvents>(
+    event: K,
+    listener: (...args: TEvents[K]) => void,
+  ): this;
+removeAllListeners(event?: keyof TEvents): this;
+setMaxListeners(count: number): this;
+getMaxListeners(): number;
+listeners<K extends keyof TEvents>(
+    event: K,
+): Array<(...args: TEvents[K])
+rawListeners<K extends keyof TEvents>(
+    event: K,
+): Array<(...args: TEvents[K])
+emit<K extends keyof TEvents>(event: K, ...args: TEvents[K]): boolean;
+listenerCount<K extends keyof TEvents>(
+    event: K,
+    listener?: (...args: TEvents[K]) => void,
+  ): number;
+eventNames(): Array<keyof TEvents>;
+⋮----
+export interface EventEmitterConstructor {
+  new <
+    TEvents extends { [K in keyof TEvents]: unknown[] },
+  >(): EventEmitterLike<TEvents>;
+}
+⋮----
+export interface WebSocketConstructor {
+  new (url: string): WebSocketLike;
+  readonly CLOSED?: number;
+  readonly CLOSING?: number;
+  readonly CONNECTING?: number;
+  readonly OPEN?: number;
+}
+
+================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: tsconfig.extensions.json
 ================
 {
-  "name": "@siebly/hyperliquid-api",
-  "version": "1.1.0",
-  "license": "MIT",
-  "exports": "./src/index.ts",
-  "imports": {
-    "@msgpack/msgpack": "npm:@msgpack/msgpack@^3.1.2",
-    "axios": "npm:axios@1.21.1",
-    "ethers": "npm:ethers@^6.16.0",
-    "events/events.js": "npm:events@3.3.0/events.js",
-    "fflate": "npm:fflate@^0.8.2",
-    "isomorphic-ws": "npm:isomorphic-ws@5.0.0"
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true
   },
-  "publish": {
-    "include": [
-      "jsr.json",
-      "README.md",
-      "LICENSE.md",
-      "llms.txt",
-      "src/**/*.ts"
-    ]
-  }
+  "include": ["src/**/*.*", "examples/**/*.ts"],
+  "exclude": ["node_modules", "dist", "examples/apidoc", "examples/tstests"]
 }
 
 ================
@@ -1718,6 +1024,42 @@ These receive data from Hyperliquid WebSockets (market data, account updates). D
 These send commands over Hyperliquid's WebSocket POST protocol. `WebsocketAPIClient` has the same methods as `RestClient`.
 
 - `WS-API/ws-api-client.ts` - Public Info over WS, plus an optional limit + cancel when `HYPERLIQUID_PRIVATE_KEY` is set.
+
+================
+File: src/index.ts
+================
+
+
+================
+File: examples/Websocket/ws-public.ts
+================
+import { DefaultLogger, WebsocketClient } from '../../src/index.js';
+⋮----
+// or
+// import { DefaultLogger, WebsocketClient } from '@siebly/hyperliquid-api';
+⋮----
+/**
+ * Public market-data subscriptions.
+ *
+ * Listen for data with on('message') and acknowledgements with on('response').
+ * Every event includes the connection's wsKey.
+ *
+ * npx tsx examples/Websocket/ws-public.ts
+ */
+⋮----
+// Uncomment to log connection lifecycle events:
+⋮----
+// testnet: true,
+⋮----
+// Snapshot first, then changed coins and fields only. null means no book mid.
+⋮----
+async function main()
+⋮----
+// Native Spot universe names pass through without metadata requests.
+⋮----
+// For a readable alias, resolve it explicitly before subscribing:
+// const coin = await wsClient.nameToCoin('HYPE/USDC');
+// await wsClient.subscribe({ type: 'trades', coin });
 
 ================
 File: src/types/request/exchange.types.ts
@@ -1955,110 +1297,13 @@ export interface SetUserAbstractionRequest {
   user: string;
 }
 ⋮----
-type PerpDeployOptions = {
-  /** Sorted by asset. Use 'm' for impact mid or 's' for impact spread. */
-  setFundingPremiumFormulas: Array<[asset: string, formula: 'm' | 's']>;
-  setFeeTrialsDisabled: { dex: string; disabled: boolean };
-  /** Sorted by asset. A null bound restores the default. */
-  setExternalPerpPxBounds: Array<[asset: string, bound: string | null]>;
-};
-⋮----
-/** Sorted by asset. Use 'm' for impact mid or 's' for impact spread. */
-⋮----
-/** Sorted by asset. A null bound restores the default. */
-⋮----
-type PerpDeployOption = keyof PerpDeployOptions;
-⋮----
-export type DeployPerpRequest = Omit<JsonObject, 'type'> &
-  (
-    | {
-        [Option in PerpDeployOption]: Pick<PerpDeployOptions, Option> &
-          Partial<Record<Exclude<PerpDeployOption, Option>, never>>;
-      }[PerpDeployOption]
-    // Other deployer actions still accept their raw payloads.
-    | Partial<Record<PerpDeployOption, never>>
-  );
-⋮----
-// Other deployer actions still accept their raw payloads.
-⋮----
+export type DeployPerpRequest = Omit<JsonObject, 'type'>;
 export type DeploySpotRequest = Omit<JsonObject, 'type'>;
 export type SubmitUserOutcomeRequest =
   | { splitOutcome: { outcome: number; amount: string } }
   | { mergeOutcome: { outcome: number; amount: string | null } }
   | { mergeQuestion: { question: number; amount: string | null } }
   | { negateOutcome: { question: number; outcome: number; amount: string } };
-
-================
-File: src/WebsocketAPIClient.ts
-================
-import { HyperliquidWebSocketError } from './lib/websocket/errors.js';
-import {
-  DefaultLogger,
-  type DefaultLogger as Logger,
-} from './lib/websocket/logger.js';
-import { RestClient } from './RestClient.js';
-import type {
-  WebsocketAPIClientOptions,
-  WebsocketClientEventMap,
-} from './types/websockets/ws-general.js';
-import { WebsocketClient } from './WebsocketClient.js';
-⋮----
-export class WebsocketAPIClient extends RestClient
-⋮----
-constructor(
-    options: WebsocketAPIClientOptions = {},
-    logger: Logger = DefaultLogger,
-  )
-⋮----
-getWSClient(): WebsocketClient
-⋮----
-connect(): Promise<void>
-⋮----
-on<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
-⋮----
-once<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
-⋮----
-off<K extends keyof WebsocketClientEventMap>(
-    event: K,
-    listener: (...args: WebsocketClientEventMap[K]) => void,
-  ): this
-⋮----
-isConnected(): boolean
-⋮----
-close(): void
-⋮----
-closeAll(): void
-⋮----
-protected override post<T>(path: string, body: unknown): Promise<T>
-
-================
-File: .gitignore
-================
-hyperliquidref
-!.gitkeep
-.DS_Store
-*.log
-*.tgz
-.env
-.env.test
-localtest.sh
-.eslintcache
-.npm
-.tmp-packed*
-coverage
-dist
-node_modules
-README_BEFORE_RELEASE.md
-examples/tstests
-/tmp/
-localtest.sh
-rest-ts.ts
 
 ================
 File: src/types/response/exchange.types.ts
@@ -2142,342 +1387,27 @@ export interface TrailingStopResponseData {
 }
 
 ================
-File: src/types/shared.types.ts
+File: .gitignore
 ================
-import type { AxiosRequestConfig } from 'axios';
-⋮----
-export type HyperliquidNetwork = 'mainnet' | 'testnet';
-export type HyperliquidChain = 'Mainnet' | 'Testnet';
-⋮----
-export type JsonPrimitive = boolean | number | string | null;
-export type JsonValue =
-  JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
-export type JsonObject = Record<string, unknown>;
-⋮----
-export interface Signature {
-  r: string;
-  s: string;
-  v: number;
-}
-⋮----
-export interface TypedDataField {
-  name: string;
-  type: string;
-}
-⋮----
-export interface TypedDataDomain {
-  chainId: bigint | number | string;
-  name: string;
-  verifyingContract: string;
-  version: string;
-}
-⋮----
-export type TypedDataTypes = Record<string, TypedDataField[]>;
-⋮----
-/**
- * Portable signer contract used by the SDK.
- *
- * ethers Wallet and most browser wallet adapters already satisfy this shape.
- */
-export interface HyperliquidSigner {
-  address?: string;
-  getAddress?: () => Promise<string> | string;
-  signTypedData: (
-    domain: TypedDataDomain,
-    types: TypedDataTypes,
-    value: Record<string, unknown>,
-  ) => Promise<string>;
-}
-⋮----
-/** Structural viem input; no viem installation is needed to use the SDK. */
-export interface ViemSignTypedDataParameters {
-  domain: {
-    chainId: number;
-    name: string;
-    verifyingContract: `0x${string}`;
-    version: string;
-  };
-  types: TypedDataTypes;
-  primaryType: string;
-  message: Record<string, unknown>;
-}
-⋮----
-export interface ViemLocalAccountLike {
-  type: 'local';
-  address: `0x${string}`;
-  signTypedData(params: ViemSignTypedDataParameters): Promise<`0x${string}`>;
-}
-⋮----
-signTypedData(params: ViemSignTypedDataParameters): Promise<`0x$
-⋮----
-export interface ViemWalletClientLike {
-  /** viem publishes this as string; runtime detection requires 'walletClient'. */
-  type: string;
-  account?: { address: `0x${string}` } | undefined;
-  signTypedData(
-    params: ViemSignTypedDataParameters & {
-      // Opaque viem Account: forward the original client.account without recreating it.
-      // Its local/smart account variants require methods outside this SDK's contract.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      account: any;
-    },
-  ): Promise<`0x${string}`>;
-}
-⋮----
-/** viem publishes this as string; runtime detection requires 'walletClient'. */
-⋮----
-signTypedData(
-    params: ViemSignTypedDataParameters & {
-      // Opaque viem Account: forward the original client.account without recreating it.
-      // Its local/smart account variants require methods outside this SDK's contract.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      account: any;
-    },
-): Promise<`0x$
-⋮----
-// Opaque viem Account: forward the original client.account without recreating it.
-// Its local/smart account variants require methods outside this SDK's contract.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-⋮----
-export type HyperliquidSignerInput =
-  HyperliquidSigner | ViemLocalAccountLike | ViemWalletClientLike;
-⋮----
-/**
- * Awaited with a lower-case signer address; must return a non-negative safe integer.
- * Invalid results throw RangeError before sending. Coordinate unique values across workers.
- */
-export interface NonceProvider {
-  nextNonce(signerAddress: string): Promise<number> | number;
-}
-⋮----
-nextNonce(signerAddress: string): Promise<number> | number;
-⋮----
-export type RestClientNetworkOptions = Omit<
-  AxiosRequestConfig,
-  'baseURL' | 'data' | 'method' | 'url'
->;
-⋮----
-export interface RequestOptions {
-  signal?: AbortSignal;
-  timeout?: number;
-}
-⋮----
-export interface CustomFetchRequestInit {
-  method: string;
-  headers: Record<string, string>;
-  body?: string;
-  signal?: AbortSignal;
-}
-⋮----
-export interface CustomFetchResponse {
-  status: number;
-  statusText: string;
-  headers: { forEach(callback: (value: string, key: string) => void): void };
-  text(): Promise<string>;
-}
-⋮----
-headers:
-text(): Promise<string>;
-⋮----
-export type CustomFetch = (
-  url: string,
-  init: CustomFetchRequestInit,
-) => Promise<CustomFetchResponse>;
-⋮----
-export interface RestClientOptions {
-  accountAddress?: string;
-  assetCacheTtlMs?: number;
-  baseUrl?: string;
-  keepAlive?: boolean;
-  keepAliveMsecs?: number;
-  /** Coordinate across threads/processes; the default manager is local to this module instance. */
-  nonceProvider?: NonceProvider;
-  privateKey?: string;
-  signer?: HyperliquidSignerInput;
-  testnet?: boolean;
-  vaultAddress?: string;
-  /**
-   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
-   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
-   * Axios-only settings (networkOptions, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-  customFetchFn?: (
-    url: string,
-    init: CustomFetchRequestInit,
-  ) => Promise<CustomFetchResponse>;
-}
-⋮----
-/** Coordinate across threads/processes; the default manager is local to this module instance. */
-⋮----
-/**
-   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
-   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
-   * Axios-only settings (networkOptions, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-⋮----
-export interface ExchangeRequestEnvelope<Action = JsonObject> {
-  action: Action;
-  expiresAfter: number | null;
-  nonce: number;
-  signature: Signature;
-  vaultAddress: string | null;
-}
-⋮----
-export interface BuilderCode {
-  b: string;
-  f: number;
-}
-⋮----
-export interface UserSignedActionDefinition {
-  payloadTypes: TypedDataField[];
-  primaryType: string;
-}
-⋮----
-export interface UserSignedActionInput {
-  [key: string]: unknown;
-  type: string;
-}
-⋮----
-export interface UserSignedActionOptions {
-  nonce?: number;
-  payloadMultiSigUser?: string;
-  outerSigner?: string;
-}
-⋮----
-export interface L1ActionOptions {
-  expiresAfter?: number;
-  nonce?: number;
-  vaultAddress?: string | null;
-}
-
-================
-File: examples/Websocket/ws-public.ts
-================
-import { DefaultLogger, WebsocketClient } from '../../src/index.js';
-⋮----
-// or
-// import { DefaultLogger, WebsocketClient } from '@siebly/hyperliquid-api';
-⋮----
-/**
- * Public market-data subscriptions.
- *
- * Listen for data with on('message') and acknowledgements with on('response').
- * Every event includes the connection's wsKey.
- *
- * npx tsx examples/Websocket/ws-public.ts
- */
-⋮----
-// Uncomment to log connection lifecycle events:
-⋮----
-// testnet: true,
-⋮----
-// Snapshot first, then changed coins and fields only. null means no book mid.
-⋮----
-async function main()
-⋮----
-// Native Spot universe names pass through without metadata requests.
-⋮----
-// For a readable alias, resolve it explicitly before subscribing:
-// const coin = await wsClient.nameToCoin('HYPE/USDC');
-// await wsClient.subscribe({ type: 'trades', coin });
-
-================
-File: src/types/websockets/ws-general.ts
-================
-import type {
-  RestClientNetworkOptions,
-  RestClientOptions,
-} from '../shared.types.js';
-import type {
-  WebsocketMessageEvent,
-  WebsocketResponseEvent,
-} from './ws-events.js';
-import type { WebSocketConstructor, WebSocketLike } from './ws-portable.js';
-⋮----
-export type WsKey = 'api' | 'public' | `user:${string}`;
-⋮----
-export interface WebsocketClientOptions {
-  assetCacheTtlMs?: number;
-  /** Reconnect automatically after an unexpected disconnect. Default: true. */
-  autoReconnect?: boolean;
-  baseUrl?: string;
-  /** Maximum time to open a connection, in milliseconds. Default: 10,000. */
-  connectionTimeout?: number;
-  /** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
-  maxReconnectTimeout?: number;
-  /** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
-  pingInterval?: number;
-  /** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
-  pongTimeout?: number;
-  /** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
-  reconnectTimeout?: number;
-  /** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
-  requestTimeoutMs?: number;
-  /** REST metadata options; customFetchFn is forwarded to the internal REST client. */
-  requestOptions?: RestClientNetworkOptions &
-    Pick<RestClientOptions, 'customFetchFn'>;
-  testnet?: boolean;
-  webSocketConstructor?: WebSocketConstructor;
-  wsUrl?: string;
-}
-⋮----
-/** Reconnect automatically after an unexpected disconnect. Default: true. */
-⋮----
-/** Maximum time to open a connection, in milliseconds. Default: 10,000. */
-⋮----
-/** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
-⋮----
-/** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
-⋮----
-/** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
-⋮----
-/** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
-⋮----
-/** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
-⋮----
-/** REST metadata options; customFetchFn is forwarded to the internal REST client. */
-⋮----
-export type WebsocketAPIClientOptions = RestClientOptions &
-  Omit<WebsocketClientOptions, keyof RestClientOptions>;
-⋮----
-export type WebsocketLifecycleEvent =
-  'close' | 'exception' | 'open' | 'reconnected' | 'reconnecting';
-⋮----
-export interface WebsocketLifecycleContext<TWsKey extends string = WsKey> {
-  wsKey: TWsKey;
-  event?: unknown;
-}
-⋮----
-export interface WebsocketConnectionContext<
-  TWsKey extends string = WsKey,
-> extends WebsocketLifecycleContext<TWsKey> {
-  ws: WebSocketLike;
-  wsUrl: string;
-}
-⋮----
-export interface WebsocketExceptionEvent<
-  TWsKey extends string = WsKey,
-> extends WebsocketLifecycleContext<TWsKey> {
-  channel?: 'error' | 'post';
-  data?: unknown;
-}
-⋮----
-/** Argument tuples for the standard EventEmitter API. */
-export interface WebsocketClientEventMap<TWsKey extends string = WsKey> {
-  open: [event: WebsocketConnectionContext<TWsKey>];
-  reconnecting: [event: WebsocketLifecycleContext<TWsKey>];
-  reconnected: [event: WebsocketConnectionContext<TWsKey>];
-  close: [event: WebsocketLifecycleContext<TWsKey>];
-  message: [event: WebsocketMessageEvent<TWsKey>];
-  response: [event: WebsocketResponseEvent<TWsKey>];
-  exception: [event: WebsocketExceptionEvent<TWsKey>];
-}
-⋮----
-export type WebsocketLifecycleCallback = (
-  context: WebsocketLifecycleContext,
-) => void;
+hyperliquidref
+!.gitkeep
+.DS_Store
+*.log
+*.tgz
+.env
+.env.test
+localtest.sh
+.eslintcache
+.npm
+.tmp-packed*
+coverage
+dist
+node_modules
+README_BEFORE_RELEASE.md
+examples/tstests
+/tmp/
+localtest.sh
+rest-ts.ts
 
 ================
 File: src/types/websockets/ws-subscriptions.ts
@@ -2908,140 +1838,264 @@ export type WebsocketEventFor<S extends WebsocketSubscription> =
   WebsocketSubscriptionData[S['type']];
 
 ================
-File: src/WebsocketClient.ts
+File: src/types/shared.types.ts
 ================
-import { inflateSync, strFromU8 } from 'fflate';
+import type { AxiosRequestConfig } from 'axios';
 ⋮----
-import { MAINNET_WS_URL, TESTNET_WS_URL } from './constants.js';
-import type { ResolvedAsset } from './lib/asset-resolver.js';
-import {
-  BaseWebsocketClient,
-  type EmittableEvent,
-  type WSOperation,
-} from './lib/BaseWSClient.js';
-import { HyperliquidApiError } from './lib/errors.js';
-import { normalizeAddresses } from './lib/normalize-addresses.js';
+export type HyperliquidNetwork = 'mainnet' | 'testnet';
+export type HyperliquidChain = 'Mainnet' | 'Testnet';
+⋮----
+export type JsonPrimitive = boolean | number | string | null;
+export type JsonValue =
+  JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+export type JsonObject = Record<string, unknown>;
+⋮----
+export interface Signature {
+  r: string;
+  s: string;
+  v: number;
+}
+⋮----
+export interface TypedDataField {
+  name: string;
+  type: string;
+}
+⋮----
+export interface TypedDataDomain {
+  chainId: bigint | number | string;
+  name: string;
+  verifyingContract: string;
+  version: string;
+}
+⋮----
+export type TypedDataTypes = Record<string, TypedDataField[]>;
+⋮----
+/**
+ * Portable signer contract used by the SDK.
+ *
+ * ethers Wallet and most browser wallet adapters already satisfy this shape.
+ */
+export interface HyperliquidSigner {
+  address?: string;
+  getAddress?: () => Promise<string> | string;
+  signTypedData: (
+    domain: TypedDataDomain,
+    types: TypedDataTypes,
+    value: Record<string, unknown>,
+  ) => Promise<string>;
+}
+⋮----
+/** Structural viem input; no viem installation is needed to use the SDK. */
+export interface ViemSignTypedDataParameters {
+  domain: {
+    chainId: number;
+    name: string;
+    verifyingContract: `0x${string}`;
+    version: string;
+  };
+  types: TypedDataTypes;
+  primaryType: string;
+  message: Record<string, unknown>;
+}
+⋮----
+export interface ViemLocalAccountLike {
+  type: 'local';
+  address: `0x${string}`;
+  signTypedData(params: ViemSignTypedDataParameters): Promise<`0x${string}`>;
+}
+⋮----
+signTypedData(params: ViemSignTypedDataParameters): Promise<`0x$
+⋮----
+export interface ViemWalletClientLike {
+  /** viem publishes this as string; runtime detection requires 'walletClient'. */
+  type: string;
+  account?: { address: `0x${string}` } | undefined;
+  signTypedData(
+    params: ViemSignTypedDataParameters & {
+      // Opaque viem Account: forward the original client.account without recreating it.
+      // Its local/smart account variants require methods outside this SDK's contract.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      account: any;
+    },
+  ): Promise<`0x${string}`>;
+}
+⋮----
+/** viem publishes this as string; runtime detection requires 'walletClient'. */
+⋮----
+signTypedData(
+    params: ViemSignTypedDataParameters & {
+      // Opaque viem Account: forward the original client.account without recreating it.
+      // Its local/smart account variants require methods outside this SDK's contract.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      account: any;
+    },
+): Promise<`0x$
+⋮----
+// Opaque viem Account: forward the original client.account without recreating it.
+// Its local/smart account variants require methods outside this SDK's contract.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+⋮----
+export type HyperliquidSignerInput =
+  HyperliquidSigner | ViemLocalAccountLike | ViemWalletClientLike;
+⋮----
+/**
+ * Awaited with a lower-case signer address; must return a non-negative safe integer.
+ * Invalid results throw RangeError before sending. Coordinate unique values across workers.
+ */
+export interface NonceProvider {
+  nextNonce(signerAddress: string): Promise<number> | number;
+}
+⋮----
+nextNonce(signerAddress: string): Promise<number> | number;
+⋮----
+export type RestClientNetworkOptions = Omit<
+  AxiosRequestConfig,
+  'baseURL' | 'data' | 'method' | 'url'
+>;
+⋮----
+export interface RequestOptions {
+  signal?: AbortSignal;
+  timeout?: number;
+}
+⋮----
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+⋮----
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+⋮----
+headers:
+text(): Promise<string>;
+⋮----
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+⋮----
+export interface RestClientOptions {
+  accountAddress?: string;
+  assetCacheTtlMs?: number;
+  baseUrl?: string;
+  keepAlive?: boolean;
+  keepAliveMsecs?: number;
+  /** Coordinate across threads/processes; the default manager is local to this module instance. */
+  nonceProvider?: NonceProvider;
+  privateKey?: string;
+  signer?: HyperliquidSignerInput;
+  testnet?: boolean;
+  vaultAddress?: string;
+  /**
+   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
+   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
+   * Axios-only settings (networkOptions, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
+}
+⋮----
+/** Coordinate across threads/processes; the default manager is local to this module instance. */
+⋮----
+/**
+   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
+   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
+   * Axios-only settings (networkOptions, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+⋮----
+export interface ExchangeRequestEnvelope<Action = JsonObject> {
+  action: Action;
+  expiresAfter: number | null;
+  nonce: number;
+  signature: Signature;
+  vaultAddress: string | null;
+}
+⋮----
+export interface BuilderCode {
+  b: string;
+  f: number;
+}
+⋮----
+export interface UserSignedActionDefinition {
+  payloadTypes: TypedDataField[];
+  primaryType: string;
+}
+⋮----
+export interface UserSignedActionInput {
+  [key: string]: unknown;
+  type: string;
+}
+⋮----
+export interface UserSignedActionOptions {
+  nonce?: number;
+  payloadMultiSigUser?: string;
+  outerSigner?: string;
+}
+⋮----
+export interface L1ActionOptions {
+  expiresAfter?: number;
+  nonce?: number;
+  vaultAddress?: string | null;
+}
+
+================
+File: src/WebsocketAPIClient.ts
+================
 import { HyperliquidWebSocketError } from './lib/websocket/errors.js';
 import {
   DefaultLogger,
   type DefaultLogger as Logger,
 } from './lib/websocket/logger.js';
-import { sanitizeObjectForWire } from './lib/wire.js';
 import { RestClient } from './RestClient.js';
-import type { ExchangeResponse } from './types/response/exchange.types.js';
-import type { RequestOptions } from './types/shared.types.js';
 import type {
-  WebsocketMessageEvent,
-  WebsocketPostResponseEvent,
-  WebsocketResponseEvent,
-} from './types/websockets/ws-events.js';
-import type {
-  WebsocketClientOptions,
-  WsKey,
+  WebsocketAPIClientOptions,
+  WebsocketClientEventMap,
 } from './types/websockets/ws-general.js';
-import type { WebsocketSubscription } from './types/websockets/ws-subscriptions.js';
+import { WebsocketClient } from './WebsocketClient.js';
 ⋮----
-function normalizeSubscriptionFields(
-  subscription: WebsocketSubscription,
-): WebsocketSubscription
-⋮----
-function recordValue(value: unknown): Record<string, unknown> | undefined
-⋮----
-function postErrorRequestId(message: string): number | undefined
-⋮----
-function decompressPayload(data: unknown, channel: string): unknown
-⋮----
-export class WebsocketClient extends BaseWebsocketClient<
+export class WebsocketAPIClient extends RestClient
 ⋮----
 constructor(
-    options: WebsocketClientOptions = {},
+    options: WebsocketAPIClientOptions = {},
     logger: Logger = DefaultLogger,
   )
 ⋮----
-connect(wsKey: WsKey = 'public'): Promise<void>
+getWSClient(): WebsocketClient
 ⋮----
-/** Connect all cached connection groups, or the public connection if none exist. */
-async connectAll(): Promise<void>
+connect(): Promise<void>
 ⋮----
-isConnected(wsKey: WsKey = 'public'): boolean
+on<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
 ⋮----
-/** Reject pending work immediately; emit 'close' when the socket confirms closure. */
-close(wsKey?: WsKey): void
+once<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
 ⋮----
-/**
-   * Subscribe to one or more wire topics. Listen for data with on('message').
-   * Topics are cached before connecting and restored automatically after reconnect.
-   * The promise confirms local sending; server acknowledgements emit 'response'.
-   * Resolve display aliases explicitly with nameToCoin() when needed.
-   * Identical topics are merged; one unsubscribe removes the topic for all callers.
-   * Subscribe to activeAssetCtx for both perps and spot; spot messages arrive
-   * on activeSpotAssetCtx (which is not a subscription type).
-   * A rejected first subscribe still leaves the topic cached for automatic retries.
-   */
-async subscribe(
-    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
-  ): Promise<void>
+off<K extends keyof WebsocketClientEventMap>(
+    event: K,
+    listener: (...args: WebsocketClientEventMap[K]) => void,
+  ): this
 ⋮----
-/**
-   * Remove cached topics independently of event listeners, including while disconnected.
-   * Identical topics are merged; one unsubscribe removes the topic for all callers.
-   */
-async unsubscribe(
-    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
-  ): Promise<void>
+isConnected(): boolean
 ⋮----
-/** Copy of cached topics to restore on reconnect; omit wsKey to include every connection. */
-getActiveTopics(wsKey?: WsKey): readonly Readonly<WebsocketSubscription>[]
+close(): void
 ⋮----
-async sendWSAPIRequest<T>(
-    endpoint: 'action' | 'info',
-    body: unknown,
-    options: RequestOptions = {},
-  ): Promise<T>
+closeAll(): void
 ⋮----
-resolveAsset(identifier: number | string): Promise<ResolvedAsset>
-⋮----
-nameToCoin(name: string): Promise<string>
-⋮----
-refreshAssetMetadata(): Promise<void>
-⋮----
-private groupSubscriptions(
-    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
-  ): Map<WsKey, WebsocketSubscription[]>
-⋮----
-protected override getWsUrl(): string
-⋮----
-protected override getMaxConnections(): number
-⋮----
-protected override getWsRequestEvents(
-    _wsKey: WsKey,
-    operation: WSOperation,
-    topics: WebsocketSubscription[],
-  ): object[]
-⋮----
-protected override sendPingEvent(wsKey: WsKey): boolean
-⋮----
-protected override resolveEmittableEvents(
-    wsKey: WsKey,
-    message: string,
-  ): EmittableEvent<WsKey>[]
-⋮----
-// Emit each wire message once. Subscription ownership never controls listeners.
-// Keep upstream channel names (including user and activeSpotAssetCtx) unchanged.
-⋮----
-private handlePostMessage(
-    record: Record<string, unknown>,
-  ): 'exception' | 'response'
-⋮----
-private logUnmatchedResponse(
-    requestId: unknown,
-    parsed: Record<string, unknown>,
-  ): void
-⋮----
-// IDs are monotonic for this client. A known ID without a pending promise has
-// already settled (for example by timeout or abort); its late reply is expected.
-⋮----
-private rejectRequest(id: number, error: unknown): void
+protected override post<T>(path: string, body: unknown): Promise<T>
 
 ================
 File: docs/HYPERLIQUID_SDK_QUICKSTART_GUIDE.md
@@ -3311,7 +2365,7 @@ Node.js 22 or newer is supported. Every example below is plain JavaScript.
 
 ## Set up a wallet and API wallet
 
-With `@siebly/hyperliquid-api`, public market data and account-state reads do not require a private key. Hyperliquid account state is queried by public address.
+Public market data and account-state reads do not require a private key. Hyperliquid account state is queried by public address.
 
 Orders and other Exchange actions require a signer. For an automated process, create and approve an API wallet from the [Hyperliquid API page](https://app.hyperliquid.xyz/API). Hyperliquid also calls these agent wallets.
 
@@ -3557,7 +2611,7 @@ Asset IDs differ across Mainnet and Testnet. Resolve them against the same netwo
 
 ## Build with Hyperliquid WebSocket streams
 
-`WebsocketClient` from `@siebly/hyperliquid-api` manages connections, JSON parsing, heartbeats, reconnects, and resubscriptions. Subscriptions are objects that match Hyperliquid's documented channel types.
+`WebsocketClient` manages connections, JSON parsing, heartbeats, reconnects, and resubscriptions. Subscriptions are objects that match Hyperliquid's documented channel types.
 
 ### 4. Subscribe to public market data
 
@@ -3755,7 +2809,7 @@ Every lifecycle, message, response, and exception event includes `wsKey`. Most s
 
 ## Place and manage Testnet orders
 
-These workflows use `RestClient` from `@siebly/hyperliquid-api` (`npm install @siebly/hyperliquid-api`) on Hyperliquid Testnet. Create and approve an API wallet from the [Testnet API page](https://app.hyperliquid-testnet.xyz/API), fund the account from the [Testnet faucet](https://app.hyperliquid-testnet.xyz/drip), then set `HYPERLIQUID_TESTNET_API_WALLET_KEY` and `HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS`. The faucet currently requires the same address to have deposited on Mainnet.
+Use Hyperliquid Testnet to run the following workflows. Create and approve an API wallet from the [Testnet API page](https://app.hyperliquid-testnet.xyz/API), fund the account from the [Testnet faucet](https://app.hyperliquid-testnet.xyz/drip), then set `HYPERLIQUID_TESTNET_API_WALLET_KEY` and `HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS`. The faucet currently requires the same address to have deposited on Mainnet.
 
 The SDK signs Exchange actions with the API wallet and sends account queries for the configured account address. It lowercases EVM addresses and formats action fields in the order required by Hyperliquid's signing rules.
 
@@ -4063,7 +3117,7 @@ The account needs enough Testnet USDC to reserve the order. A Spot sell needs th
 
 ### Market orders, closing positions, and leverage
 
-`submitMarketOrder()` in `@siebly/hyperliquid-api` is an immediate-or-cancel limit order with a protection price. When `price` is omitted, the SDK loads the current midpoint, applies `maxSlippage`, rounds the protection price to Hyperliquid's rules, and rounds size down to `szDecimals`.
+`submitMarketOrder()` is an immediate-or-cancel limit order with a protection price. When `price` is omitted, the SDK loads the current midpoint, applies `maxSlippage`, rounds the protection price to Hyperliquid's rules, and rounds size down to `szDecimals`.
 
 Call `submitMarketOrder()` with `symbol`, `side`, `size`, and an optional `maxSlippage`. For example, a BTC buy can use `{ symbol: 'BTC', side: 'buy', size: '0.001', maxSlippage: 0.01 }`.
 
@@ -4079,7 +3133,7 @@ These are signed production actions on Mainnet and signed test actions on Testne
 
 ## Send Info and Exchange requests with the WebSocket API
 
-`WebsocketAPIClient` from `@siebly/hyperliquid-api` exposes the same promise-based methods as `RestClient`, but sends supported Info and Exchange requests through Hyperliquid's WebSocket POST protocol.
+`WebsocketAPIClient` exposes the same promise-based methods as `RestClient`, but sends supported Info and Exchange requests through Hyperliquid's WebSocket POST protocol.
 
 The SDK opens the connection when needed, assigns a unique request ID, matches the response to the promise, and rejects protocol errors. The raw `id` and response wrapper do not need to be managed by application code.
 
@@ -4255,7 +3309,7 @@ An order-command response acknowledges the action and reports its immediate stat
 
 ## Explore more REST API methods
 
-`RestClient` in `@siebly/hyperliquid-api` covers Hyperliquid's wider Info and Exchange surfaces. The following groups are a starting map rather than a complete list.
+`RestClient` covers Hyperliquid's wider Info and Exchange surfaces. The following groups are a starting map rather than a complete list.
 
 ### Market and account information
 
@@ -4891,6 +3945,102 @@ No. `testnet`, `baseUrl`, and `wsUrl` select the destination. A proxy only chang
 Continue with the [Hyperliquid SDK examples](https://siebly.io/examples/Hyperliquid), browse the [source repository](https://github.com/sieblyio/hyperliquid-api), and check the [official Hyperliquid API documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api) for current exchange behavior.
 
 ================
+File: src/types/websockets/ws-general.ts
+================
+import type {
+  RestClientNetworkOptions,
+  RestClientOptions,
+} from '../shared.types.js';
+import type {
+  WebsocketMessageEvent,
+  WebsocketResponseEvent,
+} from './ws-events.js';
+import type { WebSocketConstructor, WebSocketLike } from './ws-portable.js';
+⋮----
+export type WsKey = 'api' | 'public' | `user:${string}`;
+⋮----
+export interface WebsocketClientOptions {
+  assetCacheTtlMs?: number;
+  /** Reconnect automatically after an unexpected disconnect. Default: true. */
+  autoReconnect?: boolean;
+  baseUrl?: string;
+  /** Maximum time to open a connection, in milliseconds. Default: 10,000. */
+  connectionTimeout?: number;
+  /** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
+  maxReconnectTimeout?: number;
+  /** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
+  pingInterval?: number;
+  /** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
+  pongTimeout?: number;
+  /** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
+  reconnectTimeout?: number;
+  /** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
+  requestTimeoutMs?: number;
+  /** REST metadata options; customFetchFn is forwarded to the internal REST client. */
+  requestOptions?: RestClientNetworkOptions &
+    Pick<RestClientOptions, 'customFetchFn'>;
+  testnet?: boolean;
+  webSocketConstructor?: WebSocketConstructor;
+  wsUrl?: string;
+}
+⋮----
+/** Reconnect automatically after an unexpected disconnect. Default: true. */
+⋮----
+/** Maximum time to open a connection, in milliseconds. Default: 10,000. */
+⋮----
+/** Maximum reconnect delay in milliseconds. Default: 10,000. Zero means no delay. */
+⋮----
+/** Ping interval in milliseconds. Default: 10,000. Zero disables pings. */
+⋮----
+/** Pong deadline in milliseconds. Default: 1,000. Zero disables the deadline. */
+⋮----
+/** Initial reconnect delay in milliseconds. Default: 500. Zero means no delay. */
+⋮----
+/** Maximum request duration in milliseconds, including connection setup. Default: 10,000. */
+⋮----
+/** REST metadata options; customFetchFn is forwarded to the internal REST client. */
+⋮----
+export type WebsocketAPIClientOptions = RestClientOptions &
+  Omit<WebsocketClientOptions, keyof RestClientOptions>;
+⋮----
+export type WebsocketLifecycleEvent =
+  'close' | 'exception' | 'open' | 'reconnected' | 'reconnecting';
+⋮----
+export interface WebsocketLifecycleContext<TWsKey extends string = WsKey> {
+  wsKey: TWsKey;
+  event?: unknown;
+}
+⋮----
+export interface WebsocketConnectionContext<
+  TWsKey extends string = WsKey,
+> extends WebsocketLifecycleContext<TWsKey> {
+  ws: WebSocketLike;
+  wsUrl: string;
+}
+⋮----
+export interface WebsocketExceptionEvent<
+  TWsKey extends string = WsKey,
+> extends WebsocketLifecycleContext<TWsKey> {
+  channel?: 'error' | 'post';
+  data?: unknown;
+}
+⋮----
+/** Argument tuples for the standard EventEmitter API. */
+export interface WebsocketClientEventMap<TWsKey extends string = WsKey> {
+  open: [event: WebsocketConnectionContext<TWsKey>];
+  reconnecting: [event: WebsocketLifecycleContext<TWsKey>];
+  reconnected: [event: WebsocketConnectionContext<TWsKey>];
+  close: [event: WebsocketLifecycleContext<TWsKey>];
+  message: [event: WebsocketMessageEvent<TWsKey>];
+  response: [event: WebsocketResponseEvent<TWsKey>];
+  exception: [event: WebsocketExceptionEvent<TWsKey>];
+}
+⋮----
+export type WebsocketLifecycleCallback = (
+  context: WebsocketLifecycleContext,
+) => void;
+
+================
 File: src/types/response/info.types.ts
 ================
 export type InfoResponse =
@@ -4978,10 +4128,6 @@ export type UserRoleResponse =
   | { role: 'agent'; data: { user: string } }
   | { role: 'missing' | 'user' | 'vault' }
   | { role: 'subAccount'; data: { master: string } };
-⋮----
-export interface UserAuthState {
-  slhPubKey: string | null;
-}
 ⋮----
 export interface OrderBookLevel {
   /** Number of orders at this price level. */
@@ -5518,7 +4664,6 @@ export interface UserFeeTier {
   ntlCutoff?: string;
   spotAdd?: string;
   spotCross?: string;
-  trialMinAccountValue?: string;
 }
 ⋮----
 export interface StakingDiscountTier {
@@ -5543,11 +4688,9 @@ export interface UserFees {
     };
   };
   feeTrialEscrow?: string;
-  /** @deprecated Use tokenToFeeTrialEscrow for current responses. */
   feeTrialReward?: string;
   nextTrialAvailableTimestamp: number | null;
   stakingLink: { stakingUser: string; type: 'tradingUser' } | null;
-  tokenToFeeTrialEscrow?: Array<[token: number, amount: string]>;
   /** Non-null trial payloads have no documented schema. */
   trial: unknown;
   userAddRate: string;
@@ -5555,8 +4698,6 @@ export interface UserFees {
   userSpotAddRate: string;
   userSpotCrossRate: string;
 }
-⋮----
-/** @deprecated Use tokenToFeeTrialEscrow for current responses. */
 ⋮----
 /** Non-null trial payloads have no documented schema. */
 ⋮----
@@ -5840,13 +4981,6 @@ export type UserNonFundingLedgerDelta =
       token: string;
       type: 'borrowLend';
     }
-  | {
-      amount: string;
-      dex: string;
-      token: string;
-      type: 'hip3LiquidatorDeposit' | 'hip3LiquidatorWithdraw';
-    }
-  | { type: 'reserveRequestWeight'; usdc: string; weight: number }
   | {
       amount: string;
       dex: string;
@@ -6219,6 +5353,142 @@ export interface WebData2 {
 }
 
 ================
+File: src/WebsocketClient.ts
+================
+import { inflateSync, strFromU8 } from 'fflate';
+⋮----
+import { MAINNET_WS_URL, TESTNET_WS_URL } from './constants.js';
+import type { ResolvedAsset } from './lib/asset-resolver.js';
+import {
+  BaseWebsocketClient,
+  type EmittableEvent,
+  type WSOperation,
+} from './lib/BaseWSClient.js';
+import { HyperliquidApiError } from './lib/errors.js';
+import { normalizeAddresses } from './lib/normalize-addresses.js';
+import { HyperliquidWebSocketError } from './lib/websocket/errors.js';
+import {
+  DefaultLogger,
+  type DefaultLogger as Logger,
+} from './lib/websocket/logger.js';
+import { sanitizeObjectForWire } from './lib/wire.js';
+import { RestClient } from './RestClient.js';
+import type { ExchangeResponse } from './types/response/exchange.types.js';
+import type { RequestOptions } from './types/shared.types.js';
+import type {
+  WebsocketMessageEvent,
+  WebsocketPostResponseEvent,
+  WebsocketResponseEvent,
+} from './types/websockets/ws-events.js';
+import type {
+  WebsocketClientOptions,
+  WsKey,
+} from './types/websockets/ws-general.js';
+import type { WebsocketSubscription } from './types/websockets/ws-subscriptions.js';
+⋮----
+function normalizeSubscriptionFields(
+  subscription: WebsocketSubscription,
+): WebsocketSubscription
+⋮----
+function recordValue(value: unknown): Record<string, unknown> | undefined
+⋮----
+function postErrorRequestId(message: string): number | undefined
+⋮----
+function decompressPayload(data: unknown, channel: string): unknown
+⋮----
+export class WebsocketClient extends BaseWebsocketClient<
+⋮----
+constructor(
+    options: WebsocketClientOptions = {},
+    logger: Logger = DefaultLogger,
+  )
+⋮----
+connect(wsKey: WsKey = 'public'): Promise<void>
+⋮----
+/** Connect all cached connection groups, or the public connection if none exist. */
+async connectAll(): Promise<void>
+⋮----
+isConnected(wsKey: WsKey = 'public'): boolean
+⋮----
+/** Reject pending work immediately; emit 'close' when the socket confirms closure. */
+close(wsKey?: WsKey): void
+⋮----
+/**
+   * Subscribe to one or more wire topics. Listen for data with on('message').
+   * Topics are cached before connecting and restored automatically after reconnect.
+   * The promise confirms local sending; server acknowledgements emit 'response'.
+   * Resolve display aliases explicitly with nameToCoin() when needed.
+   * Identical topics are merged; one unsubscribe removes the topic for all callers.
+   * Subscribe to activeAssetCtx for both perps and spot; spot messages arrive
+   * on activeSpotAssetCtx (which is not a subscription type).
+   * A rejected first subscribe still leaves the topic cached for automatic retries.
+   */
+async subscribe(
+    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
+  ): Promise<void>
+⋮----
+/**
+   * Remove cached topics independently of event listeners, including while disconnected.
+   * Identical topics are merged; one unsubscribe removes the topic for all callers.
+   */
+async unsubscribe(
+    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
+  ): Promise<void>
+⋮----
+/** Copy of cached topics to restore on reconnect; omit wsKey to include every connection. */
+getActiveTopics(wsKey?: WsKey): readonly Readonly<WebsocketSubscription>[]
+⋮----
+async sendWSAPIRequest<T>(
+    endpoint: 'action' | 'info',
+    body: unknown,
+    options: RequestOptions = {},
+  ): Promise<T>
+⋮----
+resolveAsset(identifier: number | string): Promise<ResolvedAsset>
+⋮----
+nameToCoin(name: string): Promise<string>
+⋮----
+refreshAssetMetadata(): Promise<void>
+⋮----
+private groupSubscriptions(
+    subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
+  ): Map<WsKey, WebsocketSubscription[]>
+⋮----
+protected override getWsUrl(): string
+⋮----
+protected override getMaxConnections(): number
+⋮----
+protected override getWsRequestEvents(
+    _wsKey: WsKey,
+    operation: WSOperation,
+    topics: WebsocketSubscription[],
+  ): object[]
+⋮----
+protected override sendPingEvent(wsKey: WsKey): boolean
+⋮----
+protected override resolveEmittableEvents(
+    wsKey: WsKey,
+    message: string,
+  ): EmittableEvent<WsKey>[]
+⋮----
+// Emit each wire message once. Subscription ownership never controls listeners.
+// Keep upstream channel names (including user and activeSpotAssetCtx) unchanged.
+⋮----
+private handlePostMessage(
+    record: Record<string, unknown>,
+  ): 'exception' | 'response'
+⋮----
+private logUnmatchedResponse(
+    requestId: unknown,
+    parsed: Record<string, unknown>,
+  ): void
+⋮----
+// IDs are monotonic for this client. A known ID without a pending promise has
+// already settled (for example by timeout or abort); its late reply is expected.
+⋮----
+private rejectRequest(id: number, error: unknown): void
+
+================
 File: src/RestClient.ts
 ================
 import { MAINNET_API_URL, TESTNET_API_URL } from './constants.js';
@@ -6358,7 +5628,6 @@ import type {
   TwapHistoryEntry,
   TwapSliceFill,
   UserAbstraction,
-  UserAuthState,
   UserBorrowLendInterest,
   UserFees,
   UserFill,
@@ -6780,11 +6049,6 @@ getTwapHistory(params: AccountRequest = {}): Promise<TwapHistoryEntry[]>
    * Account abstraction mode (`userAbstraction`).
    */
 getUserAbstraction(params: AccountRequest = {}): Promise<UserAbstraction>
-⋮----
-/**
-   * Additional authentication keys registered for a user (`userAuthState`).
-   */
-getUserAuthState(user: string): Promise<UserAuthState>
 ⋮----
 getUserBorrowLendInterest(
     params: GetUserBorrowLendInterestRequest,
@@ -7463,7 +6727,7 @@ File: package.json
 ================
 {
   "name": "@siebly/hyperliquid-api",
-  "version": "1.2.0",
+  "version": "1.1.0",
   "description": "Professional JavaScript & Node.js SDK for Hyperliquid's REST APIs and WebSockets, built in TypeScript with strong end to end tests.",
   "scripts": {
     "clean": "node scripts/clean.mjs",
@@ -7505,18 +6769,18 @@ File: package.json
   ],
   "dependencies": {
     "@msgpack/msgpack": "^3.1.2",
-    "axios": "1.21.1",
+    "axios": "1.20.0",
     "ethers": "^6.16.0",
     "events": "3.3.0",
     "fflate": "^0.8.2",
-    "isomorphic-ws": "5.0.0",
-    "ws": "8.23.4"
+    "isomorphic-ws": "^5.0.0",
+    "ws": "8.21.0"
   },
   "devDependencies": {
     "@eslint/compat": "2.1.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.10.14",
-    "@types/ws": "8.18.2",
+    "@types/ws": "^8.18.1",
     "@typescript-eslint/eslint-plugin": "8.70.0",
     "@typescript-eslint/parser": "8.70.0",
     "esbuild": "0.27.2",
@@ -7540,17 +6804,8 @@ File: package.json
   },
   "overrides": {
     "@babel/core": "7.29.6",
-    "brace-expansion@<2": "1.1.22",
-    "brace-expansion@>=2 <3": "2.1.8",
-    "brace-expansion@>=5 <6": "5.0.13",
-    "ethers": {
-      "ws": "$ws"
-    },
     "form-data": "4.0.6",
-    "js-yaml": "3.15.2",
-    "viem": {
-      "ws": "$ws"
-    }
+    "js-yaml": "3.15.2"
   },
   "keywords": [
     "hyperliquid",
@@ -7559,23 +6814,12 @@ File: package.json
     "hyperliquid javascript",
     "hyperliquid typescript",
     "hyperliquid websocket",
-    "hyperliquid sdk",
-    "hyperliquid typescript sdk",
-    "hyperliquid react native",
     "hip-3",
     "algo trading",
     "api",
     "sdk",
     "websocket",
     "rest",
-    "typescript",
-    "nodejs",
-    "react-native",
-    "expo",
-    "browser",
-    "bun",
-    "deno",
-    "cloudflare-workers",
     "trading bots",
     "cryptocurrency",
     "siebly",
@@ -7599,13 +6843,12 @@ File: package.json
 ================
 File: README.md
 ================
-# Hyperliquid JavaScript & TypeScript SDK for REST APIs & WebSockets
+# Node.js & JavaScript SDK for Hyperliquid REST APIs & WebSockets
 
 [![Build & Test](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml/badge.svg?branch=main)](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml)
 [![npm version](https://img.shields.io/npm/v/%40siebly%2Fhyperliquid-api)][1]
 [![npm size](https://img.shields.io/bundlephobia/min/%40siebly%2Fhyperliquid-api/latest)][1]
 [![npm downloads](https://img.shields.io/npm/dt/%40siebly%2Fhyperliquid-api)][1]
-[![license](https://img.shields.io/npm/l/%40siebly%2Fhyperliquid-api)](./LICENSE.md)
 [![last commit](https://img.shields.io/github/last-commit/sieblyio/hyperliquid-api)][1]
 [![Telegram](https://img.shields.io/badge/chat-on%20telegram-blue.svg)](https://t.me/nodetraders)
 [![Hyperliquid Tutorial](https://img.shields.io/badge/Hyperliquid%20Tutorial-siebly.io-blue)](https://siebly.io/sdk/hyperliquid/javascript/tutorial)
@@ -7621,37 +6864,11 @@ File: README.md
 
 [1]: https://www.npmjs.com/package/@siebly/hyperliquid-api
 
-Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events. Over 4.5 million npm downloads across 10+ SDKs. It runs on all JavaScript runtimes, including Bun, Deno, browsers, React Native and Cloudflare Workers.
+Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events.
 
-- REST: one `RestClient` for public market data, account information, trading, transfers, staking, vaults, subaccounts and more.
-- WebSockets: `WebsocketClient` for streaming subscriptions, plus `WebsocketAPIClient` for the same promise-driven methods over the WebSocket API.
-- Testnet: pass `testnet: true` on `RestClient` or `WebsocketClient`.
-- Agent wallets: approve an API wallet with `approveApiWallet()` (Hyperliquid `approveAgent`), and pass `accountAddress` for the master account.
-- Typed responses: TypeScript declarations for REST and WebSocket requests and responses. JavaScript works too; TypeScript is recommended.
+Take a look at our dedicated [HyperLiquid API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
 
-## Quick start
-
-```ts
-import { RestClient, WebsocketClient } from '@siebly/hyperliquid-api';
-
-const client = new RestClient();
-const mids = await client.getAllMids();
-console.log('BTC mid:', mids.BTC);
-
-const ws = new WebsocketClient();
-ws.on('message', (event) => {
-  if (event.channel === 'l2Book') console.log(event.data.coin, event.data.levels);
-});
-await ws.subscribe({ type: 'l2Book', coin: 'BTC' });
-```
-
-Read the [Hyperliquid JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) and the [SDK docs](https://sieblyio.github.io/docs/hyperliquid/). Runnable samples are in the [examples](./examples) folder, including `examples/Rest/rest-public.ts` and `examples/Websocket/ws-public.ts`.
-
-If this SDK saves you time, a star on GitHub helps others find it.
-
-Take a look at our dedicated [Hyperliquid API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
-
-- Complete integration with all Hyperliquid REST APIs & WebSockets, including the WebSocket API.
+- Complete integration with all HyperLiquid REST APIs & WebSockets, including the WebSocket API.
 - Actively maintained with a modern, promise-driven interface.
 - TypeScript support with thorough type declarations for API requests and responses, including the WebSocket API.
 - JavaScript support. TypeScript is not required, but is definitely recommended.
@@ -7681,10 +6898,8 @@ Take a look at our dedicated [Hyperliquid API quickstart guides for major framew
 
 ## Overview
 
-- [Quick start](#quick-start)
 - [Installation](#installation)
   - [Frameworks & Quickstart Guides](#frameworks--quickstart-guides)
-  - [Coming from Other SDKs or AI-Written Code](#coming-from-other-sdks-or-ai-written-code)
 - [Documentation](#documentation)
 - [Issues & Discussion](#issues--discussion)
 - [Related Projects](#related-projects)
@@ -7715,22 +6930,16 @@ Take a look at our dedicated [Hyperliquid API quickstart guides for major framew
 ## Contributing
 
 - [Contributions & Thanks](#contributions--thanks)
-- [Licence](#licence)
 
 ---
 
 ## Installation
 
 ```bash
-# Node.js 22 or newer, and browser (Vite, React, Next.js), React Native (Expo) and Cloudflare Workers projects
 npm install @siebly/hyperliquid-api
-
-# Bun
-bun add @siebly/hyperliquid-api
-
-# Deno 2
-deno add npm:@siebly/hyperliquid-api
 ```
+
+Node.js 22 or newer is supported.
 
 ### Frameworks & Quickstart Guides
 
@@ -7738,41 +6947,17 @@ Our complete Hyperliquid SDK supports all the major JavaScript runtimes. For max
 
 | Runtime                    | Details                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/hyperliquid/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/hyperliquid/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
-| Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
-| Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
-| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via Hyperliquid and stream updates over WebSockets.                                                                                                                                                                                  |
-| Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
+| Backend (trading bots)     | Using [Node.js and JavaScript](https://docs.siebly.com/hyperliquid/environments/node.html), [Node.js and TypeScript](https://docs.siebly.com/hyperliquid/environments/typescript.html), [Bun](https://docs.siebly.com/hyperliquid/environments/bun.html), or [Deno](https://docs.siebly.com/hyperliquid/environments/deno.html). This is the recommendation for algorithmic trading systems. |
+| Frontend / Web Development | Using [React with Vite](https://docs.siebly.com/hyperliquid/environments/react.html) or [Vite with plain JavaScript](https://docs.siebly.com/hyperliquid/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                          |
+| Next.js App Router         | Using the [Next.js App Router](https://docs.siebly.com/hyperliquid/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                               |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://docs.siebly.com/hyperliquid/environments/expo.html). The example guides you to display the current price of an asset via HyperLiquid and stream updates over WebSockets.                                                                                                                                                                                  |
+| Cloudflare Workers         | [Cloudflare Workers](https://docs.siebly.com/hyperliquid/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                               |
 
-Refer to [runtime compatibility](https://sieblyio.github.io/docs/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
-
-### Coming from Other SDKs or AI-Written Code
-
-Code written from memory by AI assistants, or ported from other Hyperliquid or exchange SDKs, often gets these details wrong:
-
-- **No API key or secret.** Hyperliquid signs with a wallet key. Pass `privateKey` (your API wallet key) and `accountAddress` (the master account or subaccount it trades for). Options such as `key`, `secret` or `apiKey` do not exist. For an external wallet, pass a [custom signer](#custom-signer).
-- **Prices and sizes are strings.** Use decimal strings such as `price: '95000'` and `size: '0.001'`. JavaScript numbers are not accepted for decimal fields.
-- **Method names follow the REST client, not the raw request type.**
-
-  | Raw Info or Exchange type | `RestClient` method                                                                   |
-  | ------------------------- | ------------------------------------------------------------------------------------- |
-  | `allMids`                 | `getAllMids()`                                                                        |
-  | `l2Book`                  | `getOrderBook()`                                                                      |
-  | `meta`                    | `getPerpMetadata()`                                                                   |
-  | `metaAndAssetCtxs`        | `getPerpAssetContexts()`                                                              |
-  | `clearinghouseState`      | `getPerpAccountSummary()`                                                             |
-  | `openOrders`              | `getOpenOrders()`                                                                     |
-  | `userFills`               | `getUserFills()`                                                                      |
-  | `candleSnapshot`          | `getCandles()`                                                                        |
-  | `order`                   | `submitLimitOrder()`, `submitMarketOrder()` or `submitOrder()` for native order wires |
-  | `cancel`                  | `cancelOrders()`                                                                      |
-
-- **`GTC` vs `Gtc`.** The `submitLimitOrder()` helper takes `timeInForce: 'GTC'` or `'IOC'` (or `postOnly: true`). The native order wire passed to `submitOrder()` uses Hyperliquid's own casing: `t: { limit: { tif: 'Gtc' } }`, `'Ioc'` or `'Alo'`.
-- **Testnet is a client option.** Set `testnet: true` on each client. Changing only a URL does not change the signing network.
+Refer to [runtime compatibility](https://docs.siebly.com/hyperliquid/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
 
 ## Documentation
 
-The [Hyperliquid SDK documentation](https://sieblyio.github.io/docs/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc).
+The [Hyperliquid SDK documentation](https://docs.siebly.com/hyperliquid/) page covers complete guidance on installation, client setup, public APIs (e.g. market data), private APIs (e.g. trading, order management), and WebSockets (subscriptions, WebSocket API, authentication, etc).
 
 **Hyperliquid exchange API reference**
 
@@ -8350,7 +7535,7 @@ The npm package includes ES module and CommonJS builds. You do not need to build
 
 ### Vite and React
 
-Use the [Vite guide](https://sieblyio.github.io/docs/hyperliquid/environments/vite.html) or [React guide](https://sieblyio.github.io/docs/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
+Use the [Vite guide](https://docs.siebly.com/hyperliquid/environments/vite.html) or [React guide](https://docs.siebly.com/hyperliquid/environments/react.html) for a complete public market-data project that imports `@siebly/hyperliquid-api` from npm.
 
 The Vite example uses the package's browser entry points without extra bundler aliases or polyfills. These browser examples use public Hyperliquid REST data and WebSocket subscriptions. Keep raw private keys and API credentials server-side. Browser applications can sign through the connected wallet client shown above.
 
@@ -8358,11 +7543,11 @@ Browser REST requests also depend on Hyperliquid's CORS policy. If a request is 
 
 ### Next.js and server-side requests
 
-The [Next.js guide](https://sieblyio.github.io/docs/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
+The [Next.js guide](https://docs.siebly.com/hyperliquid/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
 
 ### React Native and Expo
 
-Follow the [Expo guide](https://sieblyio.github.io/docs/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
+Follow the [Expo guide](https://docs.siebly.com/hyperliquid/environments/expo.html) for a public REST and WebSocket market-data example using the package's normal imports. The guide does not require custom Metro configuration or additional polyfills. Browser bundler configuration is not interchangeable with Metro configuration. Keep authenticated operations on your server.
 
 ### Standalone Webpack bundle
 
@@ -8428,10 +7613,6 @@ old ones:
 ### Contributions & Pull Requests
 
 Contributions are encouraged, I will review any incoming pull requests. See the [issues tab](https://github.com/sieblyio/hyperliquid-api/issues) for todo items.
-
-## Licence
-
-This project is released under the [MIT licence](./LICENSE.md).
 
 <!-- template_star_history -->
 
