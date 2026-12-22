@@ -3,7 +3,7 @@
 This page collects short, copy-ready examples for `@siebly/hyperliquid-api`, the Node.js, JavaScript and TypeScript SDK for the Hyperliquid Info API, Exchange API, WebSocket subscriptions and WebSocket POST API. Each snippet is a complete file. Runnable versions live in [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/).
 
 - [Hyperliquid API documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api) - official Hyperliquid API docs
-- [SDK docs](https://sieblyio.github.io/docs/hyperliquid/) - guides and the full API reference
+- [SDK docs](https://docs.siebly.com/hyperliquid/) - guides and the full API reference
 - [JavaScript tutorial](https://siebly.io/sdk/hyperliquid/javascript/tutorial) - a longer walkthrough
 
 ## Installation

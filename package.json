@@ -98,6 +98,7 @@
     "hyperliquid websocket",
     "hyperliquid sdk",
     "hyperliquid typescript sdk",
+    "hyperliquid javascript sdk",
     "hyperliquid react native",
     "hip-3",
     "algo trading",
@@ -116,7 +117,8 @@
     "trading bots",
     "cryptocurrency",
     "siebly",
-    "siebly.io"
+    "siebly.io",
+    "siebly.com"
   ],
   "funding": {
     "type": "individual",
