@@ -1209,7 +1209,7 @@ export class RestClient extends BaseRestClient {
    * `{ pct: '1.234%' }` or a price distance such as `{ px: '100' }`.
    * A successful request returns `{ oid }`.
    */
-  submitTrailingStop(
+  async submitTrailingStop(
     params: SubmitTrailingStopRequest,
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse<TrailingStopResponseData>> {

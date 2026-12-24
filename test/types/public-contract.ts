@@ -1,7 +1,9 @@
 import {
   type DefaultLogger,
+  type DeployPerpRequest,
   type HyperliquidSigner,
   RestClient,
+  type TypedDeployPerpRequest,
   WebsocketAPIClient,
   WebsocketClient,
   type WebsocketMessageEvent,
@@ -42,6 +44,17 @@ const api = new WebsocketAPIClient(
   },
   logger,
 );
+
+// Existing callers can construct payloads without explicit tuple annotations.
+const rawDeployPayload = { setFundingPremiumFormulas: [['xyz:ABC', 'm']] };
+const deployPayload: DeployPerpRequest = rawDeployPayload;
+void rest.deployPerp(deployPayload);
+
+// Consumers who want strict typing can opt in to the new deployer variants.
+const typedDeployPayload: TypedDeployPerpRequest = {
+  setFundingPremiumFormulas: [['xyz:ABC', 'm']],
+};
+void rest.deployPerp(typedDeployPayload);
 
 void rest.getAllMids();
 void rest.getAllMids({ dex: 'xyz' });

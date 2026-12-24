@@ -229,15 +229,16 @@ type PerpDeployOptions = {
 
 type PerpDeployOption = keyof PerpDeployOptions;
 
-export type DeployPerpRequest = Omit<JsonObject, 'type'> &
-  (
-    | {
-        [Option in PerpDeployOption]: Pick<PerpDeployOptions, Option> &
-          Partial<Record<Exclude<PerpDeployOption, Option>, never>>;
-      }[PerpDeployOption]
-    // Other deployer actions still accept their raw payloads.
-    | Partial<Record<PerpDeployOption, never>>
-  );
+/** Strict typing for the supported HIP-3 deployer options. */
+export type TypedDeployPerpRequest = Omit<JsonObject, 'type'> &
+  {
+    [Option in PerpDeployOption]: Pick<PerpDeployOptions, Option> &
+      Partial<Record<Exclude<PerpDeployOption, Option>, never>>;
+  }[PerpDeployOption];
+
+/** Keep accepting raw deployer payloads for backwards compatibility. */
+export type DeployPerpRequest =
+  TypedDeployPerpRequest | Omit<JsonObject, 'type'>;
 export type DeploySpotRequest = Omit<JsonObject, 'type'>;
 export type SubmitUserOutcomeRequest =
   | { splitOutcome: { outcome: number; amount: string } }

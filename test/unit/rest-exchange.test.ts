@@ -159,6 +159,22 @@ describe('RestClient Exchange requests', () => {
     warning.mockRestore();
   });
 
+  test('rejects invalid trailing stop decimals through the returned promise', async () => {
+    const instance = client();
+
+    await expect(
+      instance.submitTrailingStop({
+        activationPx: null,
+        asset: 0,
+        isBuy: true,
+        reduceOnly: false,
+        retracement: { pct: '1%' },
+        sz: '1e-3',
+      }),
+    ).rejects.toThrow('Invalid decimal string');
+    expect(instance.requests).toHaveLength(0);
+  });
+
   test('reports the missing orders array instead of an internal map error', async () => {
     const instance = client();
 
