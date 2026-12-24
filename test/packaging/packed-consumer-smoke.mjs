@@ -55,7 +55,11 @@ try {
     repoRoot,
     true,
   );
-  const [packResult] = JSON.parse(packOutput);
+  // npm 11 returns an array; npm 12 keys pack results by package name.
+  const parsedPackOutput = JSON.parse(packOutput);
+  const [packResult] = Array.isArray(parsedPackOutput)
+    ? parsedPackOutput
+    : Object.values(parsedPackOutput);
   assert.equal(packResult.name, '@siebly/hyperliquid-api');
   const tarballPath = path.join(tempRoot, packResult.filename);
   const packedFiles = new Set(packResult.files.map((file) => file.path));
