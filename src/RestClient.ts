@@ -135,6 +135,7 @@ import type {
   TwapHistoryEntry,
   TwapSliceFill,
   UserAbstraction,
+  UserAuthState,
   UserBorrowLendInterest,
   UserFees,
   UserFill,
@@ -728,6 +729,13 @@ export class RestClient extends BaseRestClient {
     return this.accountInfo('userAbstraction', params);
   }
 
+  /**
+   * Additional authentication keys registered for a user (`userAuthState`).
+   */
+  getUserAuthState(user: string): Promise<UserAuthState> {
+    return this.info('userAuthState', normalizeUserRequest({ user }));
+  }
+
   getUserBorrowLendInterest(
     params: GetUserBorrowLendInterestRequest,
   ): Promise<UserBorrowLendInterest[]> {
@@ -1201,11 +1209,25 @@ export class RestClient extends BaseRestClient {
    * `{ pct: '1.234%' }` or a price distance such as `{ px: '100' }`.
    * A successful request returns `{ oid }`.
    */
-  submitTrailingStop(
+  async submitTrailingStop(
     params: SubmitTrailingStopRequest,
     options: L1RequestOptions = {},
   ): Promise<ExchangeResponse<TrailingStopResponseData>> {
-    return this.l1('trailingStop', params, options);
+    const { activationPx, retracement, sz } = params;
+    return this.l1(
+      'trailingStop',
+      {
+        ...params,
+        activationPx:
+          activationPx == null ? activationPx : decimalToWire(activationPx),
+        retracement:
+          retracement && 'px' in retracement && retracement.px !== undefined
+            ? { ...retracement, px: decimalToWire(retracement.px) }
+            : retracement,
+        sz: sz === undefined ? sz : decimalToWire(sz),
+      },
+      options,
+    );
   }
 
   /**
