@@ -1,4 +1,4 @@
-# Hyperliquid JavaScript & TypeScript SDK for REST APIs & WebSockets
+# Hyperliquid TypeScript & JavaScript SDK for REST APIs & WebSockets
 
 [![Build & Test](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml/badge.svg?branch=main)](https://github.com/sieblyio/hyperliquid-api/actions/workflows/e2etest.yml)
 [![npm version](https://img.shields.io/npm/v/%40siebly%2Fhyperliquid-api)][1]
@@ -20,7 +20,7 @@
 
 [1]: https://www.npmjs.com/package/@siebly/hyperliquid-api
 
-Professional Node.js, JavaScript & TypeScript SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events. Over 4.5 million npm downloads across 10+ SDKs. It runs on all JavaScript runtimes, including Bun, Deno, browsers, React Native and Cloudflare Workers.
+Professional TypeScript, JavaScript & Node.js SDK for the Hyperliquid REST APIs, WebSocket APIs & WebSocket Events. Over 4.5 million npm downloads across 10+ SDKs. It runs on all JavaScript runtimes, including Node.js, Bun, Deno, browsers, React Native and Cloudflare Workers.
 
 - REST: one `RestClient` for public market data, account information, trading, transfers, staking, vaults, subaccounts and more.
 - WebSockets: `WebsocketClient` for streaming subscriptions, plus `WebsocketAPIClient` for the same promise-driven methods over the WebSocket API.
