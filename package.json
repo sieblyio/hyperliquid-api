@@ -1,7 +1,7 @@
 {
   "name": "@siebly/hyperliquid-api",
   "version": "1.2.0",
-  "description": "Professional JavaScript & Node.js SDK for Hyperliquid's REST APIs and WebSockets, built in TypeScript with strong end to end tests.",
+  "description": "Professional TypeScript, JavaScript & Node.js SDK for Hyperliquid's REST APIs and WebSockets, with full types and end-to-end tests.",
   "scripts": {
     "clean": "node scripts/clean.mjs",
     "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",
