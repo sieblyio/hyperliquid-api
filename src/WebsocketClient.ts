@@ -14,6 +14,15 @@ import {
   DefaultLogger,
   type DefaultLogger as Logger,
 } from './lib/websocket/logger.js';
+import {
+  type StreamConsumer,
+  type StreamTopic,
+  type WebsocketStream,
+  WebsocketStreamController,
+  type WebsocketStreamHost,
+  type WebsocketStreamMessage,
+  type WebsocketStreamOptions,
+} from './lib/websocket/stream.js';
 import { sanitizeObjectForWire } from './lib/wire.js';
 import { RestClient } from './RestClient.js';
 import type { ExchangeResponse } from './types/response/exchange.types.js';
@@ -27,7 +36,10 @@ import type {
   WebsocketClientOptions,
   WsKey,
 } from './types/websockets/ws-general.js';
-import type { WebsocketSubscription } from './types/websockets/ws-subscriptions.js';
+import type {
+  WebsocketEventFor,
+  WebsocketSubscription,
+} from './types/websockets/ws-subscriptions.js';
 
 const DEX_DEFAULT_SUBSCRIPTIONS = new Set([
   'assetCtxs',
@@ -41,6 +53,17 @@ const USER_UNSCOPED_CHANNELS = new Set([
   'orderUpdates',
   'userEvents',
 ]);
+
+function topicId(wsKey: WsKey, subscription: object): string {
+  const fields = subscription as Record<string, unknown>;
+  return JSON.stringify([
+    wsKey,
+    Object.keys(fields)
+      .filter((key) => fields[key] !== undefined)
+      .sort()
+      .map((key) => [key, fields[key]]),
+  ]);
+}
 
 function normalizeSubscriptionFields(
   subscription: WebsocketSubscription,
@@ -111,11 +134,27 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   private readonly wsUrl: string;
 
+  private readonly streams = new Set<StreamConsumer>();
+
+  private readonly streamTopics = new Map<
+    string,
+    { topic: StreamTopic; owners: Set<StreamConsumer>; manual: boolean }
+  >();
+
+  private readonly streamReconnect: boolean;
+
+  private readonly onStreamMessage = (event: WebsocketMessageEvent): void => {
+    for (const stream of [...this.streams]) stream.receive(event);
+  };
+
   constructor(
     options: WebsocketClientOptions = {},
     logger: Logger = DefaultLogger,
   ) {
     super({ ...options, wsLoggerCategory: 'hyperliquid-ws' }, logger);
+    this.streamReconnect = options.autoReconnect !== false;
+    this.connectionEnded = (wsKey, manual) =>
+      this.handleConnectionEnded(wsKey, manual);
     this.wsUrl =
       options.wsUrl ??
       (options.testnet === true ? TESTNET_WS_URL : MAINNET_WS_URL);
@@ -154,6 +193,15 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   /** Reject pending work immediately; emit 'close' when the socket confirms closure. */
   close(wsKey?: WsKey): void {
+    for (const stream of [...this.streams]) {
+      if (
+        wsKey === undefined ||
+        stream.topics.length === 0 ||
+        stream.topics.some((topic) => topic.wsKey === wsKey)
+      ) {
+        this.endStreamForConnection(stream);
+      }
+    }
     if (wsKey === undefined) {
       this.closeAll();
     } else {
@@ -175,6 +223,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
   ): Promise<void> {
     const grouped = this.groupSubscriptions(subscriptions);
+    for (const [wsKey, topics] of grouped) {
+      for (const topic of topics) {
+        const owned = this.streamTopics.get(topicId(wsKey, topic));
+        if (owned) owned.manual = true;
+      }
+    }
     await Promise.all(
       [...grouped].map(([wsKey, topics]) =>
         this.subscribeTopicsForWsKey(topics, wsKey),
@@ -190,10 +244,53 @@ export class WebsocketClient extends BaseWebsocketClient<
     subscriptions: WebsocketSubscription | readonly WebsocketSubscription[],
   ): Promise<void> {
     const grouped = this.groupSubscriptions(subscriptions);
+    for (const [wsKey, topics] of grouped) {
+      for (const topic of topics) {
+        const id = topicId(wsKey, topic);
+        const owned = this.streamTopics.get(id);
+        if (!owned) continue;
+        this.streamTopics.delete(id);
+        for (const owner of [...owned.owners]) owner.terminate();
+      }
+    }
     await Promise.all(
       [...grouped].map(([wsKey, topics]) =>
         this.unsubscribeTopicsForWsKey(topics, wsKey),
       ),
+    );
+  }
+
+  /**
+   * Read one subscription with for-await. Subscribes on the first call to next().
+   * Breaking, returning, aborting or closing the iterator releases its subscription.
+   * Identical streams share a subscription until the last consumer finishes.
+   * The WebSocket connection remains open for other consumers; call close() when done.
+   */
+  stream<S extends WebsocketSubscription>(
+    subscription: S,
+    options: WebsocketStreamOptions = {},
+  ): WebsocketStream<WebsocketEventFor<S>> {
+    return new WebsocketStreamController(
+      this.streamHost(),
+      [subscription],
+      (event) => event.data as WebsocketEventFor<S>,
+      options,
+    );
+  }
+
+  /**
+   * Combine several subscriptions into one stream of typed message envelopes.
+   * A message matching more than one subscription is yielded only once.
+   */
+  mergeStreams<const S extends readonly WebsocketSubscription[]>(
+    subscriptions: S,
+    options: WebsocketStreamOptions = {},
+  ): WebsocketStream<WebsocketStreamMessage<S[number]>> {
+    return new WebsocketStreamController(
+      this.streamHost(),
+      subscriptions,
+      (event) => event as WebsocketStreamMessage<S[number]>,
+      options,
     );
   }
 
@@ -234,6 +331,112 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   refreshAssetMetadata(): Promise<void> {
     return this.metadataClient.refreshAssetMetadata();
+  }
+
+  override closeAll(): void {
+    for (const stream of [...this.streams]) this.endStreamForConnection(stream);
+    super.closeAll();
+  }
+
+  private handleConnectionEnded(wsKey: WsKey, manual: boolean): void {
+    for (const stream of [...this.streams]) {
+      if (stream.topics.some((topic) => topic.wsKey === wsKey)) {
+        this.endStreamForConnection(
+          stream,
+          manual
+            ? undefined
+            : {
+                value: new HyperliquidWebSocketError(
+                  'The Hyperliquid WebSocket connection closed and automatic reconnection is disabled.',
+                ),
+              },
+        );
+      }
+    }
+  }
+
+  private endStreamForConnection(
+    stream: StreamConsumer,
+    error?: { value: unknown },
+  ): void {
+    for (const topic of stream.topics) {
+      const owned = this.streamTopics.get(topic.id);
+      if (!owned) continue;
+      owned.owners.delete(stream);
+      if (!owned.owners.size) {
+        this.streamTopics.delete(topic.id);
+        if (!owned.manual) {
+          try {
+            void this.unsubscribeTopicsForWsKey(
+              [topic.subscription],
+              topic.wsKey,
+            ).catch(() => undefined);
+          } catch {
+            // The connection is already ending.
+          }
+        }
+      }
+    }
+    stream.terminate(error, false);
+  }
+
+  private streamHost(): WebsocketStreamHost {
+    return {
+      autoReconnect: this.streamReconnect,
+      normalise: (subscription) => {
+        const [entry] = this.groupSubscriptions(subscription);
+        if (!entry) throw new TypeError('Expected one WebSocket subscription.');
+        const [wsKey, topics] = entry;
+        const topic = topics[0]!;
+        return { id: topicId(wsKey, topic), wsKey, subscription: topic };
+      },
+      resolve: (name) => this.nameToCoin(name),
+      track: (consumer) => {
+        if (!this.streams.size) this.on('message', this.onStreamMessage);
+        this.streams.add(consumer);
+      },
+      untrack: (consumer) => {
+        this.streams.delete(consumer);
+        if (!this.streams.size) this.off('message', this.onStreamMessage);
+      },
+      acquire: (topic, consumer) => {
+        let owned = this.streamTopics.get(topic.id);
+        if (!owned) {
+          const exists = this.getActiveTopics(topic.wsKey).some(
+            (active) => topicId(topic.wsKey, active) === topic.id,
+          );
+          owned = {
+            topic,
+            owners: new Set<StreamConsumer>(),
+            manual: exists,
+          };
+          this.streamTopics.set(topic.id, owned);
+        }
+        owned.owners.add(consumer);
+        try {
+          return this.subscribeTopicsForWsKey(
+            [{ ...topic.subscription }],
+            topic.wsKey,
+          );
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      },
+      release: (topic, consumer) => {
+        const owned = this.streamTopics.get(topic.id);
+        if (!owned || !owned.owners.delete(consumer)) return;
+        if (owned.owners.size) return;
+        this.streamTopics.delete(topic.id);
+        if (!owned.manual) {
+          void this.unsubscribeTopicsForWsKey(
+            [topic.subscription],
+            topic.wsKey,
+          ).catch((error: unknown) => {
+            this.emitException(topic.wsKey, error);
+          });
+        }
+      },
+    };
   }
 
   private groupSubscriptions(
@@ -504,6 +707,11 @@ export class WebsocketClient extends BaseWebsocketClient<
   }
 }
 
+export type {
+  WebsocketStream,
+  WebsocketStreamMessage,
+  WebsocketStreamOptions,
+} from './lib/websocket/stream.js';
 export type {
   WebsocketEventFor,
   WebsocketSubscription,

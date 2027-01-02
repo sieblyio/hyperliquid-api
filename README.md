@@ -100,6 +100,7 @@ Take a look at our dedicated [Hyperliquid API quickstart guides for major framew
 
 - [WebSockets](#websockets)
 - [WebSocket Subscriptions: Consuming Events](#websocket-subscriptions-consuming-events)
+- [WebSocket Streams with Async Iterators](#websocket-streams-with-async-iterators)
 - [WebSocket API - Sending Commands via WebSockets](#websocket-api---sending-commands-via-websockets)
 
 ## Additional Features
@@ -629,7 +630,7 @@ await ws.unsubscribe([book, fills]);
 ws.closeAll();
 ```
 
-`subscribe()` and `unsubscribe()` manage topics independently of listeners and accept one topic or an array. Identical topics are merged; one unsubscribe removes the topic for all callers. `getActiveTopics(wsKey?)` returns a copy of cached topics (all connections when omitted). Reference counting is not provided. A rejected first subscribe leaves its topics cached for automatic retries.
+`subscribe()` and `unsubscribe()` manage topics independently of listeners and accept one topic or an array. Identical topics are merged; one unsubscribe removes the topic for all callers. `getActiveTopics(wsKey?)` returns a copy of cached topics (all connections when omitted). Reference counting is not provided for manual subscriptions; streams created with `stream()` and `mergeStreams()` share subscriptions as described in the next section. A rejected first subscribe leaves its topics cached for automatic retries.
 
 `l2Book` messages do not identify `nSigFigs` or `mantissa`; use separate clients for different groupings of one coin. `fast: true` sends 5 levels per side, compared with the default 20. Subscribe with `type: 'activeAssetCtx'` for both perps and spot, but listen for `channel: 'activeSpotAssetCtx'` for spot. There is no `activeSpotAssetCtx` subscription type.
 
@@ -649,6 +650,60 @@ await ws.subscribe({ type: 'trades', coin });
 Closing immediately rejects pending requests and clears timers. For an active socket, the `close` event confirms that the connection has actually closed. After an unexpected disconnect, reconnection restores subscriptions, but interrupted WS API requests are rejected rather than replayed.
 
 The previous callback form of `subscribe(topic, callback)` and its returned subscription handles have been removed. Register a `message` listener and pass the original topic to `unsubscribe()` when migrating existing consumers.
+
+### WebSocket Streams with Async Iterators
+
+Use `ws.stream()` to read filtered, typed WebSocket data with `for await`.
+The stream subscribes when iteration starts and unsubscribes when the loop ends.
+
+```ts
+import { WebsocketClient } from '@siebly/hyperliquid-api';
+
+const ws = new WebsocketClient();
+
+try {
+  const books = ws.stream(
+    { type: 'l2Book', coin: 'BTC' },
+    {
+      maxMessages: 10,
+      maxBufferSize: 5,
+      overflow: 'drop-oldest',
+    },
+  );
+  for await (const book of books) {
+    console.log(book.coin, book.levels[0][0], book.levels[1][0]);
+  }
+
+  const trades = ws.stream(
+    { type: 'trades', coin: 'HYPE/USDC' },
+    { resolveAliases: true, signal: AbortSignal.timeout(10_000) },
+  );
+  for await (const batch of trades) {
+    for (const trade of batch) console.log(trade.coin, trade.px, trade.sz);
+  }
+} finally {
+  ws.closeAll();
+}
+```
+
+Combine several subscriptions with `ws.mergeStreams()`. It yields the original
+message envelope, including `channel` and `data`, so TypeScript can narrow
+each message by its channel. See
+[ws-streams.ts](./examples/Websocket/ws-streams.ts) for a runnable example that
+combines BTC order books, HYPE/USDC Spot trades and ETH candles. The same methods
+support HIP-3 markets (for example, `xyz:NVDA`) and account subscriptions.
+
+- `maxMessages` ends the stream after the specified number of messages.
+- `signal` accepts an `AbortSignal`. Aborting ends iteration normally and discards unread messages.
+- `resolveAliases: true` converts readable market names with `nameToCoin()`.
+- Each stream buffers up to 1,000 unread messages by default. Set `maxBufferSize` to change this limit. By default, a full buffer ends the stream with an error. Set `overflow` to `'drop-oldest'` or `'drop-newest'` to discard messages instead; `stream.droppedCount` counts discarded messages. Dropping is suitable for snapshots such as `l2Book`, but can lose trades or incremental updates.
+- Streams share identical subscriptions. The last stream to finish unsubscribes, unless `subscribe()` also registered that topic. Calling `unsubscribe()` removes the topic and ends every stream that uses it.
+- Ending a stream leaves the connection open. Streams continue after automatic reconnection. Closing the client ends its streams normally; a disconnection with `autoReconnect: false` ends the stream with an error after any buffered messages are read.
+- Incremental `l2` updates do not always identify their market, so an `l2` stream can receive updates for other markets on the same connection. Use separate clients for independent `l2` subscriptions.
+
+For more on the Hyperliquid WebSocket API, see the
+[WebSocket documentation](https://docs.siebly.com/hyperliquid/guides/websockets.html)
+and the [Hyperliquid SDK overview](https://docs.siebly.com/hyperliquid/).
 
 ### WebSocket API - Sending Commands via WebSockets
 

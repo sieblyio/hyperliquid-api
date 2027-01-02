@@ -350,6 +350,9 @@ export abstract class BaseWebsocketClient<
     return pending.promise as Promise<T>;
   }
 
+  /** Notify subclasses when a connection ends permanently. */
+  protected connectionEnded?: (wsKey: TWsKey, manual: boolean) => void;
+
   protected closeWebsocket(wsKey: TWsKey): void {
     const state = this.wsStore.get(wsKey);
     if (!state) {
@@ -371,6 +374,7 @@ export abstract class BaseWebsocketClient<
     }
     state.connectionState = WsConnectionStateEnum.CLOSING;
     this.clearTimers(state);
+    this.connectionEnded?.(wsKey, true);
     const error = new HyperliquidWebSocketError(
       'The Hyperliquid WebSocket client was closed.',
     );
@@ -668,8 +672,11 @@ export abstract class BaseWebsocketClient<
     });
     if (this.options.autoReconnect) {
       this.scheduleReconnect(wsKey, state, event);
-    } else if (!closeSocket) {
-      this.emitEvent('close', { event, wsKey });
+    } else {
+      this.connectionEnded?.(wsKey, false);
+      if (!closeSocket) {
+        this.emitEvent('close', { event, wsKey });
+      }
     }
   }
 

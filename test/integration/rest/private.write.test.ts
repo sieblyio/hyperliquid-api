@@ -81,9 +81,14 @@ function expectSignedBusinessFailure(result: ExchangeResponse<unknown>): void {
 }
 
 describePrivate('REST PRIVATE WRITE', () => {
-  const rest = new RestClient({
-    accountAddress,
-    privateKey,
+  let rest: RestClient;
+
+  // Jest also collects skipped suites, so defer client creation until a test runs.
+  beforeAll(() => {
+    rest = new RestClient({
+      accountAddress,
+      privateKey,
+    });
   });
 
   it('should have credentials to test with', () => {
